@@ -17,7 +17,14 @@ second=$(git -C "$tmp/repo" rev-parse HEAD)
 for cmd in npm systemctl curl; do
  cat > "$tmp/bin/$cmd" <<'SH'
 #!/usr/bin/env bash
-if [[ "$0" == */curl && -f "$TEST_FAIL_HEALTH" ]]; then exit 1; fi
+if [[ "$0" == */curl ]]; then
+ url=${!#}
+ if [[ "$url" == */api/devils && -f "$TEST_FAIL_HEALTH" ]]; then
+  printf 404
+ elif [[ "$url" == */api/* ]]; then
+  printf 401
+ fi
+fi
 exit 0
 SH
  chmod +x "$tmp/bin/$cmd"
@@ -31,4 +38,4 @@ touch "$TEST_FAIL_HEALTH"
 if "$project/deploy/ci/deploy.sh" "$second"; then echo 'Expected failure' >&2; exit 1; fi
 test "$(readlink "$tmp/root/current")" = "$tmp/root/releases/$first"
 test "$(cat "$tmp/root/deployed-commit")" = "$first"
-echo 'Deployment and rollback passed with mocked services'
+echo 'Deployment and rollback on a missing module API passed with mocked services'

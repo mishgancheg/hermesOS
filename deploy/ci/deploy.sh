@@ -6,6 +6,7 @@ set -euo pipefail
 : "${WORKBENCH_PYTHON:?Set WORKBENCH_PYTHON to the service virtualenv Python}"
 service=${WORKBENCH_SERVICE:-hermes-workbench.service}
 health=${WORKBENCH_HEALTH_URL:-http://127.0.0.1:8793/}
+health=${health%/}
 commit=${1:?Pass a verified commit ID}
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected a full commit ID' >&2; exit 2; }
 mkdir -p "$WORKBENCH_DEPLOY_ROOT/releases"
@@ -30,9 +31,20 @@ fi
 previous=$(readlink "$WORKBENCH_DEPLOY_ROOT/current" || true)
 ln -s "$release" "$WORKBENCH_DEPLOY_ROOT/current.new"
 mv -Tf "$WORKBENCH_DEPLOY_ROOT/current.new" "$WORKBENCH_DEPLOY_ROOT/current"
+healthy() {
+ local route status
+ curl --noproxy '*' -fsS --max-time 2 "$health/" >/dev/null || return 1
+ for route in api/state api/news/collections api/news/history-depth api/chats/state api/chats/history-depth api/chats/logs api/models api/devils; do
+  status=$(curl --noproxy '*' -sS --max-time 2 -o /dev/null -w '%{http_code}' "$health/$route") || return 1
+  if [[ "$status" != 401 ]]; then
+   printf 'Health check for /%s expected HTTP 401, got %s\n' "$route" "$status" >&2
+   return 1
+  fi
+ done
+}
 if systemctl --user restart "$service"; then
  for ((attempt=1; attempt<=${WORKBENCH_HEALTH_ATTEMPTS:-20}; attempt++)); do
-  if curl --noproxy '*' -fsS --max-time 2 "$health" >/dev/null; then
+  if healthy; then
    printf '%s\n' "$commit" > "$WORKBENCH_DEPLOY_ROOT/deployed-commit"
    echo "Deployed $commit"
    exit 0
