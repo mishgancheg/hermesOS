@@ -1,0 +1,6 @@
+[Unit]
+Description=Update Workbench from its configured Git branch
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/hermes-workbench/deploy.env
+ExecStart=%h/.local/lib/hermes-workbench/update.sh

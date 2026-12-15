@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Run as the service owner. Deploy only the requested immutable Git commit.
+set -euo pipefail
+: "${WORKBENCH_REPOSITORY:?Set WORKBENCH_REPOSITORY to the Git checkout}"
+: "${WORKBENCH_DEPLOY_ROOT:?Set WORKBENCH_DEPLOY_ROOT outside the Git checkout}"
+: "${WORKBENCH_PYTHON:?Set WORKBENCH_PYTHON to the service virtualenv Python}"
+service=${WORKBENCH_SERVICE:-hermes-workbench.service}
+health=${WORKBENCH_HEALTH_URL:-http://127.0.0.1:8793/}
+commit=${1:?Pass a verified commit ID}
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected a full commit ID' >&2; exit 2; }
+mkdir -p "$WORKBENCH_DEPLOY_ROOT/releases"
+exec 9>"$WORKBENCH_DEPLOY_ROOT/deploy.lock"
+flock -n 9 || { echo 'A deployment is already running' >&2; exit 1; }
+git -C "$WORKBENCH_REPOSITORY" cat-file -e "$commit^{commit}"
+release="$WORKBENCH_DEPLOY_ROOT/releases/$commit"
+if [[ ! -d "$release" ]]; then
+ staging=$(mktemp -d "$WORKBENCH_DEPLOY_ROOT/releases/.staging.XXXXXX")
+ trap 'test -z "${staging:-}" || rm -rf -- "$staging"' EXIT
+ git -C "$WORKBENCH_REPOSITORY" archive "$commit" | tar -xf - -C "$staging"
+ test -f "$staging/package.json"
+ (cd "$staging" && WORKBENCH_PYTHON="$WORKBENCH_PYTHON" npm run check)
+ mv "$staging" "$release"
+ staging=''
+fi
+previous=$(readlink "$WORKBENCH_DEPLOY_ROOT/current" || true)
+ln -s "$release" "$WORKBENCH_DEPLOY_ROOT/current.new"
+mv -Tf "$WORKBENCH_DEPLOY_ROOT/current.new" "$WORKBENCH_DEPLOY_ROOT/current"
+if systemctl --user restart "$service"; then
+ for ((attempt=1; attempt<=${WORKBENCH_HEALTH_ATTEMPTS:-20}; attempt++)); do
+  if curl --noproxy '*' -fsS --max-time 2 "$health" >/dev/null; then
+   printf '%s\n' "$commit" > "$WORKBENCH_DEPLOY_ROOT/deployed-commit"
+   echo "Deployed $commit"
+   exit 0
+  fi
+  sleep "${WORKBENCH_HEALTH_INTERVAL:-1}"
+ done
+fi
+echo 'Health check failed; restoring previous release' >&2
+if [[ -n "$previous" && -d "$previous" ]]; then
+ ln -s "$previous" "$WORKBENCH_DEPLOY_ROOT/current.rollback"
+ mv -Tf "$WORKBENCH_DEPLOY_ROOT/current.rollback" "$WORKBENCH_DEPLOY_ROOT/current"
+ systemctl --user restart "$service" || true
+fi
+exit 1
