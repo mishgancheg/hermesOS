@@ -14,6 +14,7 @@ from defusedxml.ElementTree import fromstring
 from defusedxml.common import DefusedXmlException
 from xml.etree.ElementTree import ParseError
 from PIL import Image, ImageOps
+from telethon.errors import FileReferenceExpiredError
 
 from . import models
 
@@ -190,6 +191,8 @@ async def download(client,message):
             if len(data)+len(chunk)>LIMIT:
                 return None
             data.extend(chunk)
+    except FileReferenceExpiredError:
+        return None
     finally:
         close=getattr(iterator,"close",None)
         if close:

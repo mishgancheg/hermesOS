@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image
+from telethon.errors import FileReferenceExpiredError
 
 import os
 os.environ.setdefault("WORKBENCH_OWNER_TELEGRAM_ID", "123456789")
@@ -32,6 +33,16 @@ class AttachmentTest(unittest.TestCase):
                                         **{field:underlying})
                 self.assertEqual(asyncio.run(attachments.download(client,preview)),(b"test attachment",filename,mime))
                 self.assertIs(client.media,underlying)
+
+    def test_expired_attachment_reference_skips_incomplete_download(self):
+        class Client:
+            async def iter_download(self,media,*,request_size):
+                yield b"partial download"
+                raise FileReferenceExpiredError(request=None)
+
+        preview=SimpleNamespace(media=object(),photo=object(),
+                                file=SimpleNamespace(name="image.jpg",mime_type="image/jpeg"))
+        self.assertIsNone(asyncio.run(attachments.download(Client(),preview)))
 
     def test_limit_applies_before_decoder(self):
         with patch.object(attachments,"LIMIT",5):
