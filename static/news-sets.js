@@ -139,7 +139,9 @@ export async function drawNewsDepth({api,el,notify,heading,main,tabs,collection}
     }
   }
   async function saveDepth(){
-    await api('news/history-depth'+params,'PUT',{depth:Number(depth.value),overrides:Object.fromEntries(overrides)});
+    const activeOverrides=Object.fromEntries(snapshot.sources
+      .map(item=>String(item.id)).filter(id=>overrides.has(id)).map(id=>[id,overrides.get(id)]));
+    await api('news/history-depth'+params,'PUT',{depth:Number(depth.value),overrides:activeOverrides});
     dirty=false;
   }
   async function backfill(channel=null){
@@ -147,7 +149,9 @@ export async function drawNewsDepth({api,el,notify,heading,main,tabs,collection}
     starting=true;buttons();
     try{
       if(dirty) await saveDepth();
-      await api('news/backfill'+params,'POST',{channel});
+      const {id}=await api('news/backfill'+params,'POST',{channel});
+      snapshot.last_run={id,status:'queued',result:[]};
+      show();
       clearTimeout(poll);
       await update();
     }catch(error){notify(error.message);}

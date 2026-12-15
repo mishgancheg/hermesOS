@@ -124,6 +124,9 @@ def save_depth(conn,depth,overrides,config=None):
     ids={str(i["id"]) for i in depth_snapshot(conn,config)["sources"]}
     if any(key not in ids for key in overrides):
         raise ValueError("Выбран неизвестный канал")
+    # Keep settings for channels that may return to the collection later.
+    inactive={key:value for key,value in depth_settings(conn)["overrides"].items() if key not in ids}
+    overrides=inactive | overrides
     for key,value in (("history_depth",depth),("history_overrides",overrides)):
         conn.execute("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                      (key,json.dumps(value)))

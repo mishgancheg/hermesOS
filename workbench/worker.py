@@ -69,7 +69,7 @@ async def collect(config=None):
     store.log("Сбор", f"{config['title']} · {len(sources)} каналов, {count} новых публикаций")
 
 
-def analyze(manual=False):
+def analyze(manual=False, *, history_only=False):
     for _ in range(PASSES):
         if not manual and not reading():
             break
@@ -78,7 +78,8 @@ def analyze(manual=False):
             posts = [dict(r) for r in conn.execute("""SELECT p.id,p.title,p.body,p.published,p.metadata,
                 EXISTS(SELECT 1 FROM news_history_posts hp WHERE hp.post=p.id) AS archived
                 FROM posts p LEFT JOIN analysis a ON a.post=p.id WHERE a.post IS NULL
-                ORDER BY p.published,p.id LIMIT ?""",(BATCH,))]
+                AND (?=0 OR EXISTS(SELECT 1 FROM news_history_posts hp WHERE hp.post=p.id))
+                ORDER BY p.published,p.id LIMIT ?""",(history_only,BATCH))]
             prefs = store.settings(conn)
             recent = [dict(r) for r in conn.execute(
                 "SELECT post AS id,headline FROM stories ORDER BY id DESC LIMIT 50")]

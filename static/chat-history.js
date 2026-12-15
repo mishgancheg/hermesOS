@@ -90,7 +90,9 @@ export async function drawChatHistory({api,el,notify,heading,main,tabs}) {
     loading=true;describe();
     try {
       if (!await saveDepth()) return;
-      await api('chats/backfill','POST',id===undefined?{}:{chat_id:id});
+      const run=await api('chats/backfill','POST',id===undefined?{}:{chat_id:id});
+      state.last_run={id:run.id,status:'queued',result:[]};
+      describe();
       await refresh();
     } catch (error) { notify(error.message); }
     finally { loading=false;describe(); }

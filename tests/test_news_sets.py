@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from workbench import api, collections, news_history, store
+from workbench import api, collections, news_history, store, worker
 
 
 class NewsSetsTest(unittest.TestCase):
@@ -37,6 +37,50 @@ class NewsSetsTest(unittest.TestCase):
                                            "https://t.me/one/20",{})],archived=True)
         self.assertEqual(self.client.get("/api/archive",params={"collection":ident}).json()["total"],1)
         self.assertEqual(self.client.get("/api/archive").json()["total"],0)
+
+    def test_removed_sources_keep_history_and_overrides_when_they_return(self):
+        direct={"kind":"channel","id":-1001,"title":"Прямой канал"}
+        folder={"kind":"folder","id":9,"title":"Папка"}
+        folder_channel=-1002
+        data={"title":"История","sources":[direct,folder]}
+        ident=self.client.post("/api/news/collections",json=data).json()["id"]
+        params={"collection":ident}
+        depth="/api/news/history-depth"
+        resolve="/api/news/resolve"
+        edit=f"/api/news/collections/{ident}"
+        old_date="2026-12-01T10:00:00+00:00"
+
+        def source_depths(response):
+            self.assertEqual(response.status_code,200,response.text)
+            return {item["id"]:item for item in response.json()["sources"]}
+
+        self.assertEqual(set(source_depths(self.client.get(depth,params=params))),{-1001})
+        with patch.object(news_history,"resolve",return_value=(None,{
+                -1001:direct,folder_channel:{"title":"Канал папки"}})):
+            self.assertEqual(set(source_depths(self.client.post(resolve,params=params))),{-1001,folder_channel})
+        self.assertEqual(self.client.put(depth,params=params,json={"depth":8,
+            "overrides":{"-1001":2,str(folder_channel):3}}).status_code,200)
+        with collections.scope(ident),store.connection() as conn:
+            news_history.save_posts(conn,[(-1001,20,direct["title"],old_date,"История",
+                                           "https://t.me/one/20",{})],archived=True)
+            conn.execute("INSERT INTO news_backfill VALUES (?,?,?,0)",(-1001,20,old_date))
+
+        response=self.client.put(edit,json=data | {"sources":[folder]})
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(source_depths(self.client.get(depth,params=params)),{})
+        with patch.object(news_history,"resolve",return_value=(None,{folder_channel:{"title":"Канал папки"}})):
+            self.assertEqual(set(source_depths(self.client.post(resolve,params=params))),{folder_channel})
+        self.assertEqual(self.client.put(depth,params=params,json={"depth":12,
+            "overrides":{str(folder_channel):3}}).status_code,200)
+        self.assertEqual(self.client.get("/api/archive",params=params).json()["total"],1)
+
+        response=self.client.put(edit,json=data)
+        self.assertEqual(response.status_code,200,response.text)
+        response=self.client.get(depth,params=params)
+        direct_history=source_depths(response)[-1001]
+        self.assertEqual((direct_history["depth"],direct_history["oldest_at"]),(2,old_date))
+        self.assertEqual(response.json()["oldest_at"],old_date)
+        self.assertIsNone(self.client.get(depth).json()["oldest_at"])
 
     def test_two_history_clicks_progress_without_touching_forward_cursor(self):
         source=SimpleNamespace(id=-1001,title="Канал",entity=SimpleNamespace(megagroup=False,username="one"),
@@ -75,3 +119,20 @@ class NewsSetsTest(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT message FROM cursors").fetchone()[0],7)
             self.assertEqual(conn.execute("SELECT count(*) FROM news_history_posts").fetchone()[0],4)
             self.assertEqual(collections.depth_snapshot(conn)["oldest_at"],messages[2].date.isoformat())
+
+    def test_history_editor_leaves_forward_queue_alone(self):
+        published="2026-12-01T10:00:00+00:00"
+        with store.connection() as conn:
+            collections.initialize_local(conn)
+            news_history.save_posts(conn,[(-1001,8,"Канал",published,"Текущая публикация","https://t.me/one/8",{})])
+            news_history.save_posts(conn,[(-1001,7,"Канал",published,"Архивный пост","https://t.me/one/7",{})],archived=True)
+            historical_id=conn.execute("SELECT id FROM posts WHERE message=7").fetchone()[0]
+        row={"id":historical_id,"headline":"История","summary":"Итог","usefulness":"Причина",
+             "tags":[],"base":55,"duplicate":None}
+        with patch.object(worker.evidence,"enrich",return_value=0), \
+                patch.object(worker.model,"editor",return_value=[row]) as editor:
+            worker.analyze(manual=True,history_only=True)
+        self.assertEqual([post["id"] for post in editor.call_args.args[0]],[historical_id])
+        with store.connection() as conn:
+            story=conn.execute("SELECT post,original_state,explanation_state FROM stories").fetchone()
+            self.assertEqual(tuple(story),(historical_id,"archived","archived"))

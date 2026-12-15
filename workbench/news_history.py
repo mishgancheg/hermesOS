@@ -171,7 +171,7 @@ def run(collection,ident):
             try:
                 with telegram_lock(wait=False):
                     results=asyncio.run(fetch(cfg,row["channel"]))
-                worker.analyze(manual=True)
+                worker.analyze(manual=True,history_only=True)
             except BlockingIOError:
                 finish(ident,"error",[{"status":"error","message":"Telegram уже занят сбором"}])
                 return
