@@ -17,6 +17,22 @@ from workbench import attachments, dm, dm_media
 
 
 class AttachmentTest(unittest.TestCase):
+    def test_download_uses_underlying_attachment_from_preview(self):
+        class Client:
+            async def iter_download(self,media,*,request_size):
+                self.media=media
+                yield b"test attachment"
+
+        for field,filename,mime in (("photo","image.jpg","image/jpeg"),
+                                    ("document","document.txt","text/plain")):
+            with self.subTest(field=field):
+                client=Client()
+                underlying=object()
+                preview=SimpleNamespace(media=object(),file=SimpleNamespace(name=filename,mime_type=mime),
+                                        **{field:underlying})
+                self.assertEqual(asyncio.run(attachments.download(client,preview)),(b"test attachment",filename,mime))
+                self.assertIs(client.media,underlying)
+
     def test_limit_applies_before_decoder(self):
         with patch.object(attachments,"LIMIT",5):
             with self.assertRaisesRegex(attachments.AttachmentError,"10 МБ"):

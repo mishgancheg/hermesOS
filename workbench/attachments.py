@@ -174,15 +174,17 @@ async def download(client,message):
     size=getattr(file,"size",None)
     if size and size>LIMIT:
         return None
-    mime=getattr(file,"mime_type",None) or ("image/jpeg" if message.photo else "")
+    photo=getattr(message,"photo",None)
+    mime=getattr(file,"mime_type",None) or ("image/jpeg" if photo else "")
     name=getattr(file,"name",None)
     if not name:
         name="attachment"+(getattr(file,"ext",None) or mimetypes.guess_extension(mime) or "")
     suffix=Path(name).suffix.casefold()
     if suffix not in IMAGE_EXT|TEXT_EXT|OFFICE_EXT|{".pdf"} and not mime.startswith(("image/","text/")):
         return None
+    media=photo or getattr(message,"document",None) or message.media
     data=bytearray()
-    iterator=client.iter_download(message.media,request_size=128*1024)
+    iterator=client.iter_download(media,request_size=128*1024)
     try:
         async for chunk in iterator:
             if len(data)+len(chunk)>LIMIT:
