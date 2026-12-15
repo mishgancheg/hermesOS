@@ -697,5 +697,10 @@ export async function drawDevils({main,api,el,notify,nav}) {
   removed.observe(main,{childList:true});
   await Promise.all([load(true),loadScenery()]);
   if(snapshot&&game.isConnected)paintMap(true);
+  const taskId=new URLSearchParams(location.search).get('task');
+  if(snapshot&&game.isConnected&&taskId&&/^[1-9]\d*$/.test(taskId)){
+    try { await taskModal(await api('devils/tasks/'+encode(taskId))); }
+    catch(error) { notify(error.message); }
+  }
   if(game.isConnected)pollTimer=setInterval(()=>{if(!document.hidden&&!busy)load(false);},15000);
 }
