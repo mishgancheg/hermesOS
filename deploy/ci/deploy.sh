@@ -18,7 +18,12 @@ if [[ ! -d "$release" ]]; then
  trap 'test -z "${staging:-}" || rm -rf -- "$staging"' EXIT
  git -C "$WORKBENCH_REPOSITORY" archive "$commit" | tar -xf - -C "$staging"
  test -f "$staging/package.json"
- (cd "$staging" && WORKBENCH_PYTHON="$WORKBENCH_PYTHON" npm run check)
+ test_state=$(mktemp -d)
+ if ! (cd "$staging" && WORKBENCH_CONFIG=/dev/null WORKBENCH_STATE="$test_state" WORKBENCH_PYTHON="$WORKBENCH_PYTHON" npm run check); then
+  rm -rf -- "$test_state"
+  exit 1
+ fi
+ rm -rf -- "$test_state"
  mv "$staging" "$release"
  staging=''
 fi
