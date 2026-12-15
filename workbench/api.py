@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import access, chats, collections as news_sets, config, models, news_history, store
+from . import access, chats, collections as news_sets, config, models, news_history, schedules, store
 
 app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 static = Path(__file__).resolve().parents[1]/"static"
@@ -149,29 +149,35 @@ class Preferences(BaseModel):
 
 @app.put("/api/preferences", dependencies=[Depends(require)])
 def preferences(data:Preferences,collection:str="main"):
-    from .bridge import HERMES
-    old_read = False
     with news_scope(collection),store.connection() as conn:
-        old_read = store.settings(conn).get("read_enabled",True)
         conn.executemany("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                          [(k,json.dumps(v,ensure_ascii=False)) for k,v in data.model_dump(exclude_unset=True).items()])
-    job_file = store.ROOT/"news-job-id"
-    if data.read_enabled is not None and data.read_enabled != old_read and job_file.exists():
-        job = job_file.read_text().strip()
-        active = False
-        for item in news_sets.all_collections():
-            with news_sets.scope(item["id"]),store.connection() as conn:
-                active = active or store.settings(conn).get("read_enabled",True)
-        action = "resume" if active else "pause"
-        try:
-            subprocess.run([str(HERMES),"cron",action,job],capture_output=True,timeout=12,check=True)
-        except (OSError,subprocess.SubprocessError) as error:
-            with news_scope(collection):
-                store.log("Настройки","Чтение обновлено, не удалось обновить расписание","error")
-            raise HTTPException(503,"Настройки сохранены. Hermes не подтвердил изменение расписания.") from error
     with news_scope(collection):
         store.log("Настройки","Сохранены настройки интересов и Telegram")
     return {"ok":True}
+
+
+class ScheduleSettings(BaseModel):
+    enabled: bool
+    interval_hours: Literal[1,2,3,4,6,8,12,24]
+    hour: int = Field(ge=0,le=23)
+    minute: int = Field(ge=0,le=59)
+
+
+@app.get("/api/schedules/{application}", dependencies=[Depends(require)])
+def get_schedule(application:Literal["news","chats"]):
+    return schedules.describe(application,schedules.registered_jobs().get(application,{}))
+
+
+@app.put("/api/schedules/{application}", dependencies=[Depends(require)])
+def put_schedule(application:Literal["news","chats"],data:ScheduleSettings):
+    try:
+        schedules.configure(application,data.enabled,data.interval_hours,data.hour,data.minute)
+    except LookupError as error:
+        raise HTTPException(409,str(error)) from error
+    except (OSError,subprocess.SubprocessError) as error:
+        raise HTTPException(503,"Hermes не подтвердил изменение расписания") from error
+    return get_schedule(application)
 
 
 @app.post("/api/memory/reset", dependencies=[Depends(require)])
@@ -236,7 +242,7 @@ class SourceSettings(BaseModel):
 
 
 class ChatSettings(BaseModel):
-    enabled: bool
+    enabled: bool | None = None
     selected: list[int] = Field(max_length=30)
     notify_threshold: int = Field(ge=0,le=100)
     overrides: dict[str,SourceSettings] | None = None
@@ -272,9 +278,7 @@ def chats_settings(data:ChatSettings):
         cfg["overrides"] = {str(i):cfg["overrides"][str(i)] for i in cfg["selected"] if str(i) in cfg["overrides"]}
         job = store.ROOT/"chats-job-id"
         if job.exists() and any(previous[k]!=cfg[k] for k in ("interval_hours","minute")):
-            interval = cfg["interval_hours"]
-            hour = "0" if interval==24 else "*" if interval==1 else f"*/{interval}"
-            schedule = f"{cfg['minute']} {hour} * * *"
+            schedule = schedules.expression(cfg["interval_hours"],0,cfg["minute"])
             try:
                 subprocess.run([str(HERMES),"cron","edit",job.read_text().strip(),
                                 "--schedule",schedule],capture_output=True,timeout=12,check=True)

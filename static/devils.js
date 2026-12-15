@@ -440,8 +440,11 @@ export async function drawDevils({main,api,el,notify,nav}) {
     if(!agents.length)return make('p','dv-empty','Усадьба ещё не получила сведений о процессах.');
     return make('div','dv-list',...agents.map(a=>{
       const row=el('details',{class:'dv-agent'});
+      const settings=['news','chats'].includes(a.application)
+        ?el('a',{href:'?app='+a.application+'&tab=schedule'},'Настроить автозапуск'):null;
       row.append(make('summary','',make('span','dv-agent-face',workerArt('imp-work')),make('strong','',a.name),badge(a.status)),
-        make('div','dv-agent-more',make('p','',a.detail||'Нет описания процесса.'),make('small','','Последний запуск · '+stamp(a.last_run))));
+        make('div','dv-agent-more',make('p','',a.detail||'Нет описания процесса.'),
+          make('small','','Последний запуск · '+stamp(a.last_run)),settings));
       return row;
     }));
   }

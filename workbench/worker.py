@@ -210,7 +210,9 @@ def run_scoped(send,config):
         try:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
-            print("Новостной процесс уже запущен")
+            message = "Запуск пропущен: сборка уже обрабатывается"
+            store.log("Запуск",message)
+            print(message)
             return
         with store.connection() as conn:
             can_read = store.settings(conn).get("read_enabled",True)
@@ -218,14 +220,17 @@ def run_scoped(send,config):
             print("Чтение новостей выключено")
             return
         store.log("Запуск","Начат новостной процесс")
+        stage = "Сбор Telegram"
         try:
             with telegram_lock():
                 asyncio.run(collect(config))
+            stage = "Разбор новостей"
             analyze()
             if send:
+                stage = "Доставка"
                 deliver(config["id"])
         except Exception as error:
-            store.log("Ошибка", f"Сбой процесса: {type(error).__name__}", "error")
+            store.log(stage, f"Сбой процесса: {type(error).__name__}", "error")
             raise SystemExit(f"Сбой процесса: {type(error).__name__}") from None
         store.log("Запуск","Новостной процесс завершён")
 

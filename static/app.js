@@ -59,12 +59,12 @@ function destinations() {
     group('Новости', [
       ['Лента',collectionLink(),page==='news'&&section==='feed'&&!selected&&!selectedPost],
       ['Архив',collectionLink({archive:'1'}),page==='news'&&section==='archive'],
-      ...[['Сборки','collections'],['Интересы','preferences'],['Глубина','depth'],['Журнал','log']]
+      ...[['Сборки','collections'],['Интересы','preferences'],['Глубина','depth'],['Автозапуск','schedule'],['Журнал','log']]
         .map(([label,tab])=>[label,collectionLink({tab}),page==='news'&&section===tab]),
     ]),
     group('Чаты', [
       ['Темы','?app=chats',page==='chats'&&!query.has('tab')],
-      ...[['Источники','sources'],['Глубина','depth'],['Журнал','log']]
+      ...[['Источники','sources'],['Глубина','depth'],['Автозапуск','schedule'],['Журнал','log']]
         .map(([label,tab])=>[label,'?app=chats&tab='+tab,page==='chats'&&section===tab]),
     ]));
 }
@@ -94,6 +94,7 @@ function newsTabs(current) {
       ['Интересы',collectionLink({tab:'preferences'}),current==='preferences'],
       ['Глубина',collectionLink({tab:'depth'}),current==='depth'],
       ['Сборки',collectionLink({tab:'collections'}),current==='collections'],
+      ['Автозапуск',collectionLink({tab:'schedule'}),current==='schedule'],
       ['Журнал',collectionLink({tab:'log'}),current==='log'],
     ]));
 }
@@ -333,8 +334,54 @@ function chatTabs(current) {
     ['Темы','?app=chats',current==='topics'],
     ['Источники','?app=chats&tab=sources',current==='sources'],
     ['Глубина','?app=chats&tab=depth',current==='depth'],
+    ['Автозапуск','?app=chats&tab=schedule',current==='schedule'],
     ['Журнал','?app=chats&tab=log',current==='log'],
   ]);
+}
+
+async function schedulePage(application) {
+  const endpoint='schedules/'+application;
+  const state=await api(endpoint);
+  const enabled=el('input',{type:'checkbox'});
+  const interval=el('select',{},[1,2,3,4,6,8,12,24].map(h=>
+    el('option',{value:h},h===1?'Каждый час':h===24?'Раз в сутки':`Каждые ${h} ч`)));
+  const hour=el('input',{type:'number',min:0,max:23,required:''});
+  const minute=el('input',{type:'number',min:0,max:59,required:''});
+  const hourField=el('label',{},'Час запуска',hour);
+  const info=el('p',{class:'muted',role:'status'});
+  const save=el('button',{class:'primary',type:'submit'},'Сохранить расписание');
+  const fields=el('fieldset',{class:'source-fieldset'},el('legend',{},'Расписание чертёнка'),
+    el('label',{class:'switch-row'},'Автоматически запускать сбор',enabled),
+    el('div',{class:'collection-grid'},el('label',{},'Частота',interval),hourField,el('label',{},'Минута запуска',minute)),
+    el('div',{class:'actions'},save));
+  const syncHour=()=>{hourField.hidden=interval.value!=='24';hour.disabled=hourField.hidden;};
+  interval.onchange=syncHour;
+  function show(settings) {
+    fields.disabled=!settings.available;
+    enabled.checked=settings.enabled;
+    interval.value=String(settings.interval_hours);
+    hour.value=String(settings.hour);
+    minute.value=String(settings.minute);
+    syncHour();
+    info.textContent=settings.available
+      ? 'Часовой пояс: '+settings.timezone+(settings.next_run?' · Следующий запуск: '+
+        date(settings.next_run,true)+', '+date(settings.next_run)+' МСК':'')
+      : 'Задание чертёнка ещё не подключено в Hermes.';
+  }
+  const form=el('form',{class:'panel fields'},fields,info);
+  form.onsubmit=async event=>{
+    event.preventDefault();save.disabled=true;
+    try {
+      show(await api(endpoint,'PUT',{enabled:enabled.checked,interval_hours:Number(interval.value),
+        hour:Number(hour.value),minute:Number(minute.value)}));
+      notify('Расписание сохранено');
+    } catch(error) {notify(error.message);}
+    finally {save.disabled=false;}
+  };
+  show(state);
+  const news=application==='news';
+  main.replaceChildren(heading(news?'Новости':'Чаты','Автозапуск сбора'),
+    news?newsTabs('schedule'):chatTabs('schedule'),form);
 }
 
 function chatStateLabel(state) {
@@ -405,7 +452,7 @@ function chatTopic(values) {
 }
 
 function chatSources(values) {
-  let prefs = values.settings;
+  const prefs = values.settings;
   const chosen = new Map(prefs.selected.map(id=>[Number(id),{
     paused: Boolean(prefs.overrides?.[id]?.paused),
     notify_threshold: prefs.overrides?.[id]?.notify_threshold ?? null,
@@ -417,13 +464,7 @@ function chatSources(values) {
   const count = el('span',{class:'pill'});
   const catalogList = el('div',{class:'source-list'});
   const search = el('input',{type:'search',placeholder:'Найти чат', 'aria-label':'Найти чат'});
-  const enabled = el('input',{type:'checkbox'});
-  enabled.checked = prefs.enabled;
   const threshold = el('input',{type:'number',min:0,max:100,required:'',value:prefs.notify_threshold});
-  const interval = el('select',{},[1,2,3,4,6,8,12,24].map(h=>
-    el('option',{value:h},h===1?'Каждый час':h===24?'Раз в сутки':'Каждые '+h+' ч')));
-  interval.value = String(prefs.interval_hours ?? 1);
-  const minute = el('input',{type:'number',required:'',min:0,max:59,value:prefs.minute??15});
   const lookback = el('input',{type:'number',required:'',min:1,max:168,value:prefs.lookback_hours??24});
   const maxMessages = el('input',{type:'number',required:'',min:1,max:240,value:prefs.max_messages??120});
   const save = el('button',{type:'submit',class:'primary'},'Сохранить настройки');
@@ -524,9 +565,7 @@ function chatSources(values) {
   };
   const form = el('form',{class:'fields panel'},
     el('h2',{},'Сбор переписок'),
-    el('label',{class:'switch-row'},'Читать выбранные чаты',enabled),
     el('div',{class:'collection-grid'},
-      el('label',{},'Частота сбора',interval),el('label',{},'Минута запуска по МСК',minute),
       el('label',{},'За сколько часов взять при первом сборе',lookback),
       el('label',{},'Не больше сообщений за запуск на чат',maxMessages),
       el('label',{},'Общий порог уведомлений',threshold)),
@@ -535,16 +574,15 @@ function chatSources(values) {
     el('div',{class:'actions'},save,checkButton),
     el('small',{},'One-shot проверяет сохранённые источники на локальной модели. Курсоры сбора и отправка в Telegram не затрагиваются.'),
     result);
-  for(const field of [enabled,threshold,interval,minute,lookback,maxMessages]) field.oninput=markDirty;
+  for(const field of [threshold,lookback,maxMessages]) field.oninput=markDirty;
   form.onsubmit=async e=>{
     e.preventDefault(); save.disabled=true;
     try {
-      const settings = {enabled:enabled.checked,selected:[...chosen.keys()],
+      const settings = {selected:[...chosen.keys()],
         notify_threshold:Number(threshold.value),overrides:Object.fromEntries(chosen),
-        interval_hours:Number(interval.value),minute:Number(minute.value),
         lookback_hours:Number(lookback.value),max_messages:Number(maxMessages.value)};
       await api('chats/settings','PUT',settings);
-      prefs=settings;dirty=false;updateCheckButton();
+      dirty=false;updateCheckButton();
       notify('Источники и настройки сбора сохранены');
     } catch (error) { notify(error.message); }
     finally { save.disabled=false; }
@@ -713,6 +751,7 @@ async function boot() {
         const draw=tab==='collections'?drawNewsSets:drawNewsDepth;
         await draw({api,el,notify,heading,main,tabs:newsTabs(tab),collection});
       } else if(tab==='log') await consolePage('news');
+      else if(tab==='schedule') await schedulePage('news');
       else await drawNews();
     }
     else if(page==='chats'&&query.get('tab')==='depth') {
@@ -720,6 +759,7 @@ async function boot() {
       await drawChatHistory({api,el,notify,heading,main,tabs:chatTabs('depth')});
     }
     else if(page==='chats'&&query.get('tab')==='log') await consolePage('chats');
+    else if(page==='chats'&&query.get('tab')==='schedule') await schedulePage('chats');
     else if(page==='chats') await drawChats();
     else if(page==='devils') {
       document.head.append(el('link',{rel:'stylesheet',href:'assets/devils.css'}));

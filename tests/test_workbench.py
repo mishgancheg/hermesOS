@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from workbench import api, store, worker
+from workbench import api, chats, schedules, store, worker
 
 
 class WorkbenchTest(unittest.TestCase):
@@ -125,6 +125,33 @@ class WorkbenchTest(unittest.TestCase):
         with patch.object(api.subprocess, "Popen") as process:
             self.assertEqual(self.client.post("/api/run").status_code, 202)
             self.assertEqual(process.call_args.args[0][-2:], ["workbench.worker", "--preview"])
+
+    def test_busy_news_worker_reports_to_collection_log(self):
+        self.authenticate()
+        with patch.object(worker.fcntl,"flock",side_effect=BlockingIOError), \
+                patch.object(worker,"collect") as collect:
+            worker.run(send=False)
+        collect.assert_not_called()
+        self.assertIn("сборка уже обрабатывается",self.client.get("/api/logs").json()[0]["message"])
+
+    def test_registered_app_schedules_use_hermes_and_keep_source_settings(self):
+        self.authenticate()
+        jobs={"news":{"id":"news-job","enabled":True,"schedule":{"expr":"0 19 * * *"}},
+              "chats":{"id":"chats-job","enabled":True,"schedule":{"expr":"15 * * * *"}}}
+        with chats.database() as conn:
+            conn.execute("INSERT INTO settings VALUES ('chats',?)",(json.dumps({"selected":[-10011]}),))
+        with patch.object(schedules,"registered_jobs",return_value=jobs), \
+                patch.object(schedules.subprocess,"run") as command:
+            self.assertEqual(self.client.get("/api/schedules/news").json()["hour"],19)
+            response=self.client.put("/api/schedules/news",json={"enabled":False,"interval_hours":24,"hour":19,"minute":0})
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(command.call_args.args[0][1:],["cron","pause","news-job"])
+            response=self.client.put("/api/schedules/chats",json={"enabled":True,"interval_hours":2,"hour":0,"minute":30})
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(command.call_args.args[0][1:],["cron","edit","chats-job","--schedule","30 */2 * * *"])
+        with chats.database() as conn:
+            settings=chats.settings(conn)
+            self.assertEqual((settings["selected"],settings["enabled"],settings["interval_hours"]),([-10011],True,2))
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
 
-from . import config, store
+from . import schedules, store
 
 PROJECT = Path(__file__).resolve().parents[1]
 KINDS = (
@@ -91,22 +91,10 @@ def service_agents():
 
 
 def cron_agents(conn):
-    path = config.hermes_home()/"cron/jobs.json"
-    try:
-        jobs = json.loads(path.read_text(encoding="utf-8"))["jobs"]
-    except (OSError,ValueError,TypeError):
-        return []
-    cfg = store.settings(conn)
-    workbench_switches = {
-        "Workbench · Новости HERMES/IT":cfg.get("read_enabled",True),
-        "Workbench · Важное из переписок":cfg.get("chats",{}).get("enabled",False),
-    }
+    chats_enabled = store.settings(conn).get("chats",{}).get("enabled",False)
     rows = []
-    for job in jobs:
-        title = job.get("name")
-        if title not in workbench_switches:
-            continue
-        if not job.get("enabled") or not workbench_switches[title] or job.get("state")=="paused":
+    for application,job in schedules.registered_jobs().items():
+        if not schedules.enabled(job) or (application == "chats" and not chats_enabled):
             status,detail = "paused","Сбор приостановлен"
         elif job.get("state")=="running":
             status,detail = "active","Выполняется сбор"
@@ -114,7 +102,8 @@ def cron_agents(conn):
             status,detail = "repair","Последний запуск завершился ошибкой"
         else:
             status,detail = "idle","Ожидает расписания"
-        rows.append({"name":title,"status":status,"last_run":job.get("last_run_at"),"detail":detail})
+        rows.append({"name":schedules.JOBS[application],"application":application,"status":status,
+                     "last_run":job.get("last_run_at"),"detail":detail})
     return rows
 
 
