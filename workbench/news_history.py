@@ -84,8 +84,8 @@ def finish(ident,status,result):
 
 
 def remember(conn, dialogs):
-    conn.executemany("""INSERT INTO news_sources_meta VALUES (?,?) ON CONFLICT(channel)
-                        DO UPDATE SET title=excluded.title""",[(d.id,d.title) for d in dialogs])
+    conn.execute("DELETE FROM news_sources_meta")
+    conn.executemany("INSERT INTO news_sources_meta VALUES (?,?)",[(d.id,d.title) for d in dialogs])
 
 
 def save_posts(conn,records,archived=False):

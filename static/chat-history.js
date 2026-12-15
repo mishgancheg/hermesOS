@@ -69,7 +69,10 @@ export async function drawChatHistory({api,el,notify,heading,main,tabs}) {
 
   async function refresh() {
     try { state=await api(API); describe(); }
-    catch (error) { notify(error.message); }
+    catch (error) {
+      notify(error.message);
+      if (['queued','running'].includes(state.last_run?.status)) timer=setTimeout(refresh,5000);
+    }
   }
 
   async function saveDepth() {

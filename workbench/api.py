@@ -446,8 +446,8 @@ def change_news_collection(ident:str,data:NewsCollection):
 
 @app.get("/api/news/history-depth",dependencies=[Depends(require)])
 def news_depth(collection:str="main"):
-    with news_scope(collection),store.connection() as conn:
-        return news_sets.depth_snapshot(conn)
+    with news_scope(collection) as cfg,store.connection() as conn:
+        return news_sets.depth_snapshot(conn,cfg)
 
 
 @app.post("/api/news/resolve",dependencies=[Depends(require)])
@@ -461,16 +461,17 @@ def resolve_news_sources(collection:str="main"):
             raise HTTPException(503,"Не удалось обновить список каналов") from error
         with store.connection() as conn:
             news_sets.initialize_local(conn)
+            conn.execute("DELETE FROM news_sources_meta")
             conn.executemany("""INSERT INTO news_sources_meta VALUES (?,?) ON CONFLICT(channel)
                   DO UPDATE SET title=excluded.title""",[(k,v.get("title","")) for k,v in sources.items()])
-            return news_sets.depth_snapshot(conn)
+            return news_sets.depth_snapshot(conn,cfg)
 
 
 @app.put("/api/news/history-depth",dependencies=[Depends(require)])
 def set_news_depth(data:NewsDepth,collection:str="main"):
-    with news_scope(collection),store.connection() as conn:
+    with news_scope(collection) as cfg,store.connection() as conn:
         try:
-            news_sets.save_depth(conn,data.depth,data.overrides)
+            news_sets.save_depth(conn,data.depth,data.overrides,cfg)
         except ValueError as error:
             raise HTTPException(422,str(error)) from error
     return {"ok":True}
@@ -478,10 +479,10 @@ def set_news_depth(data:NewsDepth,collection:str="main"):
 
 @app.post("/api/news/backfill",dependencies=[Depends(require)],status_code=202)
 def news_backfill(data:HistoryRequest,collection:str="main"):
-    with news_scope(collection):
+    with news_scope(collection) as cfg:
         if data.channel is not None:
             with store.connection() as conn:
-                if data.channel not in {x["id"] for x in news_sets.depth_snapshot(conn)["sources"]}:
+                if data.channel not in {x["id"] for x in news_sets.depth_snapshot(conn,cfg)["sources"]}:
                     raise HTTPException(404,"Канал не найден в сборке")
         ident,created=news_history.enqueue(data.channel)
         if created:

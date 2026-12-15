@@ -98,13 +98,13 @@ export async function drawNewsDepth({api,el,notify,heading,main,tabs,collection}
   const running=()=>['queued','running'].includes(snapshot.last_run?.status);
   let starting=false;
   function show() {
-    older.disabled=dirty||running()||starting;
+    older.disabled=running()||starting||!snapshot.sources.some(item=>!item.exhausted);
     oldest.textContent=when(snapshot.oldest_at);
     sources.replaceChildren(...(snapshot.sources.length?snapshot.sources.map(item=>{
       const depthInput=el('input',{type:'number',min:1,max:120,value:overrides.get(String(item.id))??'',
                                   placeholder:'Общая','aria-label':'Глубина для '+item.title});
       const step=el('button',{type:'button'},item.exhausted?'Начало истории':'Ещё назад');
-      step.disabled=dirty||running()||starting||Boolean(item.exhausted);
+      step.disabled=running()||starting||Boolean(item.exhausted);
       depthInput.oninput=()=>{
         if(depthInput.value==='') overrides.delete(String(item.id));
         else overrides.set(String(item.id),Number(depthInput.value));
@@ -125,20 +125,28 @@ export async function drawNewsDepth({api,el,notify,heading,main,tabs,collection}
     }
   }
   function buttons(){
-    older.disabled=dirty||running()||starting;
-    for(const step of sources.querySelectorAll('button')) if(step.textContent==='Ещё назад') step.disabled=older.disabled;
+    older.disabled=running()||starting||!snapshot.sources.some(item=>!item.exhausted);
+    for(const step of sources.querySelectorAll('button')) if(step.textContent==='Ещё назад') step.disabled=running()||starting;
   }
   async function update(){
     try{
       snapshot=await api('news/history-depth'+params);
-      show();
+      if(dirty) buttons(); else show();
       if(running()) poll=setTimeout(update,2500);
-    }catch(error){notify(error.message);}
+    }catch(error){
+      notify(error.message);
+      if(running()) poll=setTimeout(update,5000);
+    }
+  }
+  async function saveDepth(){
+    await api('news/history-depth'+params,'PUT',{depth:Number(depth.value),overrides:Object.fromEntries(overrides)});
+    dirty=false;
   }
   async function backfill(channel=null){
-    if(dirty)return;
+    if(!form.reportValidity()||starting||running())return;
     starting=true;buttons();
     try{
+      if(dirty) await saveDepth();
       await api('news/backfill'+params,'POST',{channel});
       clearTimeout(poll);
       await update();
@@ -162,8 +170,8 @@ export async function drawNewsDepth({api,el,notify,heading,main,tabs,collection}
   form.onsubmit=async event=>{
     event.preventDefault();save.disabled=true;
     try{
-      await api('news/history-depth'+params,'PUT',{depth:Number(depth.value),overrides:Object.fromEntries(overrides)});
-      dirty=false;await update();notify('Глубина сохранена');
+      await saveDepth();
+      await update();notify('Глубина сохранена');
     }catch(error){notify(error.message);}
     finally{save.disabled=false;}
   };
