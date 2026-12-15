@@ -5,8 +5,10 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-HERMES = Path.home() / ".local/bin/hermes"
-OWNER = "701318682"
+from . import config
+
+HERMES = Path(config.hermes_binary())
+OWNER = config.owner()
 
 
 def plain_text(text):
@@ -15,6 +17,8 @@ def plain_text(text):
 
 
 def send(text):
+    if not OWNER:
+        raise ValueError("WORKBENCH_OWNER_TELEGRAM_ID is required for delivery")
     return subprocess.run(
         [str(HERMES), "send", "--to", f"telegram:{OWNER}", "--file", "-", "--json"],
         input=plain_text(text), text=True, capture_output=True, timeout=100, check=True,
@@ -23,7 +27,7 @@ def send(text):
 
 def replies(nonce, after):
     pattern = re.compile(rf"\b{re.escape(nonce)}\s*[:：]\s*(.+)", re.IGNORECASE | re.DOTALL)
-    path = Path.home() / ".hermes/state.db"
+    path = config.hermes_home() / "state.db"
     with sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True) as db:
         rows = db.execute(
             """SELECT m.id,m.content FROM messages m JOIN sessions s ON s.id=m.session_id

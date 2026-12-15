@@ -4,10 +4,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import bridge
+from . import bridge, config
 
 PROJECT=Path(__file__).resolve().parents[1]
-APP="https://ml.bazilio.ru/agent-desk/?app=devils"
+APP=config.public_url()+"?app=devils"
 
 
 def start(ident):

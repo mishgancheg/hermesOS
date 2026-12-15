@@ -4,11 +4,11 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import attachments, bridge, dm, models, store
+from . import attachments, bridge, config, dm, models, store
 
 _PENDING = {}
 _RUNNING = set()
-ROOT = Path.home()/".hermes"
+ROOT = config.hermes_home()
 CACHE_DIRS = tuple((ROOT/p).resolve() for p in ("cache/images","cache/documents","images","documents","image_cache"))
 
 

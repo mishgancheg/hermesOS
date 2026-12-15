@@ -2,15 +2,15 @@
 import os
 import re
 
-from . import bridge, chats, models, store
+from . import bridge, chats, config, models, store
 
-APP_URL = "https://ml.bazilio.ru/agent-desk/"
-OWNER = os.environ.get("WORKBENCH_OWNER_TELEGRAM_ID",bridge.OWNER)
+APP_URL = config.public_url()
+OWNER = config.owner()
 PREFIX = re.compile(r"^(?:воркбенч|workbench|гермес)\s*[:,—-]?\s*(.*)$",re.I)
 
 
 def owns(platform,chat_type,chat_id,user_id):
-    return platform=="telegram" and chat_type=="dm" and str(chat_id)==OWNER and str(user_id)==OWNER
+    return bool(OWNER) and platform=="telegram" and chat_type=="dm" and str(chat_id)==OWNER and str(user_id)==OWNER
 
 
 def status():

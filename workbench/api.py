@@ -5,6 +5,7 @@ import json
 import secrets
 import subprocess
 import sys
+from urllib.parse import urlsplit
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, Literal
@@ -14,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import access, chats, collections as news_sets, models, news_history, store
+from . import access, chats, collections as news_sets, config, models, news_history, store
 
 app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 static = Path(__file__).resolve().parents[1]/"static"
@@ -71,7 +72,7 @@ def login(data:Login, request:Request, response:Response):
         raise HTTPException(401,"Неверный ключ")
     response.set_cookie(COOKIE,expected,max_age=30*24*3600,httponly=True,
                         secure=request.url.scheme=="https",samesite="strict",
-                        path="/agent-desk/" if request.headers.get("host")=="ml.bazilio.ru" else "/")
+                        path=urlsplit(config.public_url()).path or "/")
     return {"ok":True}
 
 

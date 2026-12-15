@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Populate a separate empty state directory with synthetic examples."""
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault('WORKBENCH_STATE',str(Path.home()/'.local/state/hermes-workbench-dev'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from workbench import store
+
+with store.connection() as conn:
+    if conn.execute('SELECT count(*) FROM posts').fetchone()[0]:
+        raise SystemExit('В состоянии уже есть публикации. Демонстрационные данные не добавлены.')
+    row=conn.execute('''INSERT INTO posts(channel,message,title,published,body,url,metadata)
+       VALUES (-1000001,1,'Тестовый канал','2026-01-01T10:00:00+00:00',
+       'Синтетический пример: команда выпустила инструмент локального поиска по документам.',
+       'https://t.me/example/1','{}')''')
+    conn.execute('''INSERT INTO stories(post,fingerprint,headline,summary,usefulness,tags,base)
+       VALUES (?, 'fixture-1','Локальный поиск по документам',
+       'Тестовый инструмент помогает находить записи по тегам.',
+       'Можно оценить поиск и настройки интересов на примере.', '["демо","ai"]', 75)''',(row.lastrowid,))
+    conn.execute("INSERT OR REPLACE INTO settings VALUES ('read_enabled','false')")
+    conn.execute("INSERT OR REPLACE INTO settings VALUES ('send_enabled','false')")
+print('Добавлена одна синтетическая новость; сбор и отправка выключены.')

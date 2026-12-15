@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python="${WORKBENCH_PYTHON:-$HOME/.hermes/hermes-agent/venv/bin/python}"
+python="${WORKBENCH_PYTHON:-$PWD/.venv/bin/python}"
+export PYTHONPATH="$PWD/vendor${PYTHONPATH:+:$PYTHONPATH}"
 exec "$python" -m workbench.worker "$@"

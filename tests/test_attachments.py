@@ -10,6 +10,9 @@ from unittest.mock import patch
 
 from PIL import Image
 
+import os
+os.environ.setdefault("WORKBENCH_OWNER_TELEGRAM_ID", "123456789")
+
 from workbench import attachments, dm, dm_media
 
 

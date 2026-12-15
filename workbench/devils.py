@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
 
-from . import store
+from . import config, store
 
 PROJECT = Path(__file__).resolve().parents[1]
 KINDS = (
@@ -91,7 +91,7 @@ def service_agents():
 
 
 def cron_agents(conn):
-    path = Path.home()/".hermes/cron/jobs.json"
+    path = config.hermes_home()/"cron/jobs.json"
     try:
         jobs = json.loads(path.read_text(encoding="utf-8"))["jobs"]
     except (OSError,ValueError,TypeError):

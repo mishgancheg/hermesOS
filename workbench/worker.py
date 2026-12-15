@@ -11,11 +11,10 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from . import attachments, bridge, collections, evidence, model, models, news_history, store
+from . import attachments, bridge, collections, config, evidence, model, models, news_history, store
 from .chats import telegram_lock
 
-FOLDER = 173
-LINK = "https://ml.bazilio.ru/agent-desk/"
+LINK = config.public_url()
 BATCH = 14
 PASSES = 8
 
@@ -130,7 +129,7 @@ def send_original(story):
     from pathlib import Path
     username = story["metadata"].get("username")
     from_chat = f"@{username}" if username else str(story["channel"])
-    token = dotenv_values(Path.home()/".hermes/.env").get("TELEGRAM_BOT_TOKEN")
+    token = dotenv_values(config.hermes_home()/".env").get("TELEGRAM_BOT_TOKEN")
     if not token:
         raise RuntimeError("Hermes Telegram не настроен")
     request = urllib.request.Request(

@@ -1,5 +1,6 @@
 """News collections, each with its own local database and backfill cursor."""
 import json
+import os
 import re
 import secrets
 from contextlib import contextmanager
@@ -7,7 +8,7 @@ from contextlib import contextmanager
 from . import store
 
 DEFAULT_ID = "main"
-DEFAULT_FOLDER = 173
+DEFAULT_FOLDER = int(os.environ.get("WORKBENCH_DEFAULT_FOLDER_ID", "0"))
 KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,40}\Z")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS news_collections (
@@ -32,7 +33,7 @@ CREATE TABLE IF NOT EXISTS news_history_runs (
 def registry(conn):
     conn.executescript(SCHEMA)
     conn.execute("INSERT OR IGNORE INTO news_collections VALUES(?,?,?)",
-                 (DEFAULT_ID,"HERMES/IT",json.dumps([{"kind":"folder","id":DEFAULT_FOLDER,"title":"HERMES/IT"}])))
+                 (DEFAULT_ID,"HERMES/IT",json.dumps([{"kind":"folder","id":DEFAULT_FOLDER,"title":"HERMES/IT"}] if DEFAULT_FOLDER else [])))
     return [dict(row) | {"sources":json.loads(row["sources"])}
             for row in conn.execute("SELECT id,title,sources FROM news_collections ORDER BY rowid")]
 

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+for command in python3 node npm git openssl; do
+ if command -v "$command" >/dev/null 2>&1; then printf '[OK] %s available\n' "$command"; else printf '[missing] %s\n' "$command"; fi
+done
+if [[ -x .venv/bin/python ]]; then
+ .venv/bin/python - <<'PY'
+import sys
+print('[OK] project venv Python',sys.version.split()[0])
+for m in ('fastapi','uvicorn','telethon','PIL','defusedxml','dotenv','httpx'):
+ try: __import__(m); print('[OK]',m)
+ except ImportError: print('[missing]',m)
+PY
+else echo '[missing] project venv: run ./scripts/setup'; fi
+for optional in tesseract pdftotext pdftoppm; do
+ if command -v "$optional" >/dev/null 2>&1; then printf '[OK] %s available\n' "$optional"; else printf '[optional] %s missing\n' "$optional"; fi
+done
+printf 'Platform: '; uname -srm
+printf 'Configured state: %s\n' "${WORKBENCH_STATE:-$HOME/.local/state/hermes-workbench-dev}"
+for key in WORKBENCH_PUBLIC_URL WORKBENCH_OWNER_TELEGRAM_ID WORKBENCH_HERMES_BIN HERMES_HOME; do
+ if [[ -v $key && -n ${!key} ]]; then printf '[set] %s\n' "$key"; else printf '[default] %s\n' "$key"; fi
+done

@@ -8,6 +8,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+import os
+os.environ.setdefault("WORKBENCH_OWNER_TELEGRAM_ID", "123456789")
+
 from workbench import api, chats, dm, models, store
 
 
