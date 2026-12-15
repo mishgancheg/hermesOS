@@ -56,3 +56,20 @@ class TransferTests(unittest.TestCase):
             (state/'access-key').write_bytes(b'R'*40)
             self.assertEqual(run(args),1)
             self.assertEqual(run(args+['--replace']),0)
+
+    def test_gpg_recipient_roundtrip(self):
+        import os
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as root:
+            home=Path(root)/'gpg'
+            home.mkdir(mode=0o700)
+            env=dict(os.environ,GNUPGHOME=str(home))
+            subprocess.run(['gpg','--batch','--pinentry-mode','loopback','--passphrase','','--quick-generate-key','Synthetic Test <fixture@example.invalid>','default','default','1d'],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
+            pub=Path(root)/'owner.pub'
+            pub.write_bytes(subprocess.check_output(['gpg','--armor','--export','fixture@example.invalid'],env=env,stderr=subprocess.DEVNULL))
+            doc={'version':1,'manifest':{'access-key':transfer.PURPOSE,'workbench-deployment/SKILL.md':transfer.SKILL_PURPOSE},'files':{'access-key':base64.b64encode(b'Q'*40).decode(),'workbench-deployment/SKILL.md':base64.b64encode(b'---\nsynthetic').decode()}}
+            encrypted=transfer.gpg_encrypt(doc,pub)
+            self.assertNotIn(b'Q'*40,encrypted)
+            with patch.dict(os.environ,{'GNUPGHOME':str(home)}):
+                self.assertEqual(transfer.gpg_decrypt(encrypted)['access-key'],b'Q'*40)

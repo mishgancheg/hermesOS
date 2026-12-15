@@ -7,6 +7,8 @@ import json
 import os
 import secrets
 import sys
+import subprocess
+import tempfile
 from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -32,6 +34,10 @@ def decode(blob, password):
     if len(blob) > 1024*1024 or len(blob) < 48 or blob[:4] != MAGIC:
         raise ValueError('Некорректный архив')
     plaintext = AESGCM(key(password, blob[4:20])).decrypt(blob[20:32], blob[32:], MAGIC)
+    return validate_payload(plaintext)
+
+
+def validate_payload(plaintext):
     doc = json.loads(plaintext)
     if set(doc) != {'version','manifest','files'} or doc['version'] != 1:
         raise ValueError('Неподдерживаемый манифест')
@@ -45,6 +51,33 @@ def decode(blob, password):
         raise ValueError('Некорректный навык')
     return {'access-key': content, 'workbench-deployment/SKILL.md': skill}
 
+
+
+def gpg_encrypt(doc, public_key):
+    """Encrypt to precisely one owner public key in an ephemeral keyring."""
+    with tempfile.TemporaryDirectory(prefix='workbench-gpg-') as home:
+        common=['gpg','--homedir',home,'--batch','--no-tty']
+        imported=subprocess.run(common+['--import',str(public_key)],capture_output=True)
+        if imported.returncode:
+            raise ValueError('Не удалось импортировать публичный ключ')
+        listing=subprocess.run(common+['--with-colons','--list-keys'],capture_output=True,check=True,text=True)
+        lines=listing.stdout.splitlines()
+        fingerprints=[line.split(':')[9] for i,line in enumerate(lines) if line.startswith('fpr:') and i and lines[i-1].startswith('pub:')]
+        if len(fingerprints)!=1:
+            raise ValueError('Нужен ровно один публичный ключ владельца')
+        result=subprocess.run(common+['--trust-model','always','--recipient',fingerprints[0],'--encrypt'],input=json.dumps(doc,ensure_ascii=False).encode(),capture_output=True)
+        if result.returncode:
+            raise ValueError('Публичный ключ не подходит для шифрования')
+        return result.stdout
+
+
+def gpg_decrypt(blob):
+    if len(blob)>1024*1024:
+        raise ValueError('Архив слишком большой')
+    result=subprocess.run(['gpg','--decrypt'],input=blob,capture_output=True)
+    if result.returncode:
+        raise ValueError('Не удалось расшифровать архив; проверь закрытый ключ и gpg-agent')
+    return validate_payload(result.stdout)
 
 def protected_write(path, data, replace=False):
     path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -84,6 +117,7 @@ def main():
     create=sub.add_parser('create')
     create.add_argument('archive',type=Path)
     create.add_argument('--state',type=Path,default=Path.home()/'.local/state/hermes-workbench')
+    create.add_argument('--public-key',type=Path,help='Публичный GPG-ключ владельца')
     read=sub.add_parser('inspect')
     read.add_argument('archive',type=Path)
     restore=sub.add_parser('import')
@@ -102,10 +136,11 @@ def main():
             doc={'version':1,'manifest':{'access-key':PURPOSE, 'workbench-deployment/SKILL.md':SKILL_PURPOSE},
                  'files':{'access-key':base64.b64encode(content).decode(), 'workbench-deployment/SKILL.md':base64.b64encode(SKILL.read_bytes()).decode()}}
             decode(encode(doc,'synthetic-check-password'), 'synthetic-check-password')
-            encrypted=encode(doc,password(confirm=True))
+            encrypted=gpg_encrypt(doc,args.public_key.expanduser()) if args.public_key else encode(doc,password(confirm=True))
             print('Архив',protected_write(target,encrypted))
         else:
-            data=decode(args.archive.expanduser().read_bytes(),password())
+            blob=args.archive.expanduser().read_bytes()
+            data=decode(blob,password()) if blob.startswith(MAGIC) else gpg_decrypt(blob)
             if args.command=='inspect':
                 print('Состав и целостность проверены: access-key и навык развёртывания')
             else:
