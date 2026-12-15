@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141622">
+  <title>Гермес · Рабочий стол</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="?app=home"><span class="emblem" aria-hidden="true">H</span> Гермес</a>
+    <div class="top-right"><span id="clock"></span><span id="connection"><i aria-hidden="true"></i> Подключение</span></div>
+  </header>
+  <main id="workspace" tabindex="-1"><p class="loading" role="status">Открываем рабочее пространство…</p></main>
+  <nav class="dock" aria-label="Приложения">
+    <a href="?app=home" data-app="home"><span class="glyph glyph-home" aria-hidden="true"></span>Главная</a>
+    <a href="?app=news" data-app="news"><span class="glyph glyph-news" aria-hidden="true"></span>Новости</a>
+    <a href="?app=chats" data-app="chats"><span class="glyph glyph-chats" aria-hidden="true"></span>Чаты</a>
+    <a href="?app=devils" data-app="devils"><span class="glyph glyph-devils" aria-hidden="true">♜</span>Черти</a>
+    <a href="?app=console" data-app="console"><span class="glyph glyph-console" aria-hidden="true">›_</span>Консоль</a>
+    <a href="?app=settings" data-app="settings"><span class="glyph glyph-settings" aria-hidden="true">⚙</span>Настройки</a>
+  </nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

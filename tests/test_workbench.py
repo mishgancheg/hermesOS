@@ -1,0 +1,131 @@
+"""Integration checks with a temporary store and synthetic, local-only data."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from workbench import api, store, worker
+
+
+class WorkbenchTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = patch.object(store, "ROOT", Path(temporary.name))
+        root.start()
+        self.addCleanup(root.stop)
+        self.client = TestClient(api.app)
+        self.addCleanup(self.client.close)
+
+    def authenticate(self):
+        response = self.client.post("/api/login", json={"key": api.access_key()})
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def story(self, number, base=50, tags=("дизайн",)):
+        with store.connection() as conn:
+            post = conn.execute(
+                """INSERT INTO posts(channel,message,title,published,body,url,metadata)
+                   VALUES (1,?,'Тестовый канал','2026-12-15T12:00:00+00:00','Локальный прототип',
+                           'https://t.me/fixture/1','{}')""",
+                (number,),
+            ).lastrowid
+            story = conn.execute(
+                """INSERT INTO stories(post,fingerprint,headline,summary,usefulness,tags,base)
+                   VALUES (?,?,'Рабочий стол','Прототип окна','Повторить у себя',?,?)""",
+                (post, f"fixture-{number}", json.dumps(tags), base),
+            ).lastrowid
+            conn.execute("INSERT INTO analysis VALUES (?,?)", (post, story))
+            return story
+
+    def test_api_requires_authentication_and_rejects_cross_origin_write(self):
+        for endpoint in ("/api/state", "/api/feed", "/api/logs"):
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(self.client.get(endpoint).status_code, 401)
+        self.assertEqual(self.client.post("/api/login", json={"key": "invalid"}).status_code, 401)
+        self.authenticate()
+        unchanged = self.client.get("/api/state").json()["settings"]
+        self.assertIsNone(unchanged["threshold"])
+        request = self.client.put(
+            "/api/preferences",
+            headers={"Origin": "https://example.com"},
+            json={**unchanged, "threshold": 70},
+        )
+        self.assertEqual(request.status_code, 403)
+        self.assertIsNone(self.client.get("/api/state").json()["settings"]["threshold"])
+
+    def test_preferences_persist_and_validate_an_explicit_zero_threshold(self):
+        self.authenticate()
+        prefs = {"threshold": 0, "topics": {"дизайн": -8}, "notes": "Только факты", "send_enabled": False}
+        self.assertEqual(self.client.put("/api/preferences", json=prefs).status_code, 200)
+        with store.connection() as conn:
+            self.assertEqual(store.settings(conn), prefs)
+        invalid = self.client.put("/api/preferences", json={**prefs, "threshold": 101})
+        self.assertEqual(invalid.status_code, 422)
+        self.assertEqual(self.client.get("/api/state").json()["settings"], prefs)
+
+    def test_feedback_search_and_explicit_weight_precedence(self):
+        first = self.story(1, tags=("дизайн", "разработка"))
+        self.story(2, base=20, tags=("другое",))
+        self.authenticate()
+        self.assertEqual(self.client.post(f"/api/story/{first}/feedback", json={"value": 1}).status_code, 200)
+        response = self.client.get("/api/feed", params={"q": "ПРОТОТИП", "tag": "дизайн", "marked": True})
+        result = response.json()
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["items"][0]["rating"]["score"], 58)
+        prefs = self.client.get("/api/state").json()["settings"]
+        self.assertEqual(
+            self.client.put("/api/preferences", json={**prefs, "topics": {"дизайн": -5}}).status_code, 200
+        )
+        story = self.client.get(f"/api/story/{first}").json()
+        self.assertEqual(story["rating"]["score"], 49)
+        self.assertEqual(story["sources"][0]["title"], "Тестовый канал")
+        self.assertEqual(self.client.post("/api/memory/reset").status_code, 200)
+        self.assertEqual(self.client.get("/api/state").json()["memory"], {})
+
+    def test_disabled_threshold_delivers_every_score_and_is_idempotent(self):
+        low, high = self.story(1, base=0), self.story(2, base=100)
+        with (
+            patch.object(worker, "send_original", return_value="Переслано") as original,
+            patch.object(worker, "send_hermes") as explanation,
+        ):
+            worker.deliver()
+            worker.deliver()
+        self.assertEqual([call.args[0]["id"] for call in original.call_args_list], [high, low])
+        self.assertEqual(explanation.call_count, 2)
+        with store.connection() as conn:
+            self.assertEqual(
+                {(r["original_state"], r["explanation_state"]) for r in store.story_rows(conn)},
+                {("sent", "sent")},
+            )
+
+    def test_strict_threshold_and_uncertain_explanation_are_not_replayed(self):
+        at_threshold, higher = self.story(1, base=40), self.story(2, base=41)
+        with store.connection() as conn:
+            conn.execute("INSERT INTO settings VALUES ('threshold','40')")
+        with (
+            patch.object(worker, "send_original", return_value="Переслано") as original,
+            patch.object(worker, "send_hermes", side_effect=TimeoutError) as explanation,
+        ):
+            with self.assertRaises(TimeoutError):
+                worker.deliver()
+            worker.deliver()
+        self.assertEqual([call.args[0]["id"] for call in original.call_args_list], [higher])
+        self.assertEqual(explanation.call_count, 1)
+        with store.connection() as conn:
+            rows = {r["id"]: r for r in store.story_rows(conn)}
+        self.assertEqual(rows[at_threshold]["original_state"], "pending")
+        self.assertEqual(rows[higher]["original_state"], "sent")
+        self.assertEqual(rows[higher]["explanation_state"], "uncertain")
+
+    def test_web_manual_run_uses_preview(self):
+        self.authenticate()
+        with patch.object(api.subprocess, "Popen") as process:
+            self.assertEqual(self.client.post("/api/run").status_code, 202)
+            self.assertEqual(process.call_args.args[0][-2:], ["workbench.worker", "--preview"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python="${WORKBENCH_PYTHON:-$HOME/.hermes/hermes-agent/venv/bin/python}"
+export WORKBENCH_STATE="${WORKBENCH_STATE:-$HOME/.local/state/hermes-workbench-dev}"
+exec "$python" -m uvicorn workbench.api:app --host 127.0.0.1 --port 8794 --reload

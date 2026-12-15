@@ -1,0 +1,1 @@
+{"name":"hermes-workbench","private":true,"scripts":{"dev":"./scripts/dev","check":"./scripts/check","collect":"./scripts/collect"}}
