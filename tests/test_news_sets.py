@@ -1,14 +1,16 @@
 import asyncio
+import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.error import URLError
 
 from fastapi.testclient import TestClient
 
-from workbench import api, collections, news_history, store, worker
+from workbench import api, attachments, collections, news_history, store, worker
 
 
 class NewsSetsTest(unittest.TestCase):
@@ -119,6 +121,69 @@ class NewsSetsTest(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT message FROM cursors").fetchone()[0],7)
             self.assertEqual(conn.execute("SELECT count(*) FROM news_history_posts").fetchone()[0],4)
             self.assertEqual(collections.depth_snapshot(conn)["oldest_at"],messages[2].date.isoformat())
+
+    def test_attachment_timeouts_preserve_posts_and_both_cursors(self):
+        source=SimpleNamespace(id=-1001,title="Канал",entity=SimpleNamespace(megagroup=False,username="one"),
+                               is_channel=True,input_entity="input")
+        published=datetime.now(timezone.utc)
+        filenames=["download.txt","summary.txt","wrapped.txt","empty.txt"]
+
+        def posts(ids):
+            for ident,name in zip(ids,[*filenames,None]):
+                file=SimpleNamespace(name=name,mime_type="text/plain") if name else None
+                yield SimpleNamespace(id=ident,date=published,raw_text=f"Новость {ident}",media=name,
+                                      views=0,forwards=0,replies=None,file=file)
+
+        seen=[]
+
+        class Adapter:
+            async def __aenter__(self): return self
+            async def __aexit__(self,*_): return False
+            async def is_user_authorized(self): return True
+            def client(self): return self
+
+            async def iter_dialogs(self):
+                yield source
+
+            async def iter_messages(self,_entity,*,min_id=None,max_id=None,**_):
+                seen.append((min_id,max_id))
+                for post in posts(range(7,12) if min_id is not None else range(5,0,-1)):
+                    yield post
+
+            async def iter_download(self,media,*,request_size):
+                if media=="download.txt":
+                    raise TimeoutError("private Telegram details")
+                yield b" " if media=="empty.txt" else b"document"
+
+        with store.connection() as conn:
+            collections.initialize_local(conn)
+            conn.execute("INSERT INTO cursors VALUES (?,?)",(-1001,6))
+            news_history.save_posts(conn,[(-1001,6,source.title,published.isoformat(),"Новость 6",
+                                           "https://t.me/one/6",{})])
+        config=collections.load("main")
+        with patch.object(news_history,"resolve",return_value=(Adapter(),{-1001:{}})), \
+                patch.object(attachments.models,"infer",side_effect=[
+                    TimeoutError("private model details"),URLError(TimeoutError("private model details")),
+                    TimeoutError("private model details"),URLError(TimeoutError("private model details")),
+                ]) as infer:
+            asyncio.run(worker.collect(config))
+            self.assertEqual(asyncio.run(news_history.fetch(config,None))[0]["count"],5)
+
+        self.assertEqual(seen,[(6,None),(None,6)])
+        self.assertEqual(infer.call_count,4)
+        with store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT message FROM cursors").fetchone()[0],11)
+            self.assertEqual(conn.execute("SELECT oldest_id FROM news_backfill").fetchone()[0],1)
+            self.assertEqual(conn.execute("SELECT count(*) FROM news_history_posts").fetchone()[0],5)
+            rows={row["message"]:row for row in conn.execute("SELECT message,body,metadata FROM posts")}
+        self.assertEqual(set(rows),set(range(1,12)))
+        for ids in (range(7,12),range(5,0,-1)):
+            for ident,name,note in zip(ids,[*filenames,None],[
+                    "Истекло время загрузки вложения","Истекло время ожидания описания вложения",
+                    "Истекло время ожидания описания вложения","В документе не найдено содержимое",None]):
+                self.assertEqual(rows[ident]["body"],f"Новость {ident}")
+                self.assertEqual(json.loads(rows[ident]["metadata"]).get("attachment"),
+                                 {"name":name,"note":note} if name else None)
 
     def test_history_editor_leaves_forward_queue_alone(self):
         published="2026-12-01T10:00:00+00:00"

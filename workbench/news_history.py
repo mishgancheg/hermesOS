@@ -4,6 +4,7 @@ import asyncio
 import fcntl
 import json
 from datetime import datetime, timedelta, timezone
+from urllib.error import URLError
 
 from . import attachments, collections, store
 from .chats import telegram_lock
@@ -50,7 +51,12 @@ async def get_record(post,dialog,*,media=True):
 
 
 async def attach(client,post,record):
-    file=await attachments.download(client,post) if post.file else None
+    try:
+        file=await attachments.download(client,post) if post.file else None
+    except TimeoutError:
+        record[-1]["attachment"]={"name":getattr(post.file,"name",None) or "attachment",
+                                  "note":"Истекло время загрузки вложения"}
+        return True
     if not file:
         return False
     data,name,mime=file
@@ -59,6 +65,10 @@ async def attach(client,post,record):
         record[-1]["attachment"]={"name":name,"description":summary["summary"]}
     except attachments.AttachmentError as error:
         record[-1]["attachment"]={"name":name,"note":str(error)}
+    except (TimeoutError,URLError) as error:
+        if isinstance(error,URLError) and not isinstance(error.reason,TimeoutError):
+            raise
+        record[-1]["attachment"]={"name":name,"note":"Истекло время ожидания описания вложения"}
     return True
 
 
