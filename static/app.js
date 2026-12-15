@@ -1,6 +1,7 @@
 const main = document.querySelector('#workspace');
 const clock = document.querySelector('#clock');
 const status = document.querySelector('#connection');
+const navigator = document.querySelector('#navigator');
 const query = new URLSearchParams(location.search);
 const selected = Number(query.get('story')) || 0;
 const selectedPost = Number(query.get('post')) || 0;
@@ -44,6 +45,39 @@ function collectionLink(params={}) {
   const values = new URLSearchParams({app:'news',...(collection==='main'?{}:{collection}),...params});
   return '?' + values.toString();
 }
+
+function destinations() {
+  const section = query.get('tab') || (query.has('archive')?'archive':'feed');
+  const group = (name, links) => el('div',{class:'destination-group'},
+    name ? el('strong',{},name) : null,
+    links.map(([label,href,active])=>el('a',{href,'aria-current':active?'page':null},label)));
+  return el('nav',{class:'destination-list','aria-label':'Разделы Workbench'},
+    group(null,[['Рабочий стол','?app=home',page==='home'],
+      ['Черти','?app=devils',page==='devils'],
+      ['Модели','?app=settings',page==='settings'],
+      ['Консоль','?app=console',page==='console']]),
+    group('Новости', [
+      ['Лента',collectionLink(),page==='news'&&section==='feed'&&!selected&&!selectedPost],
+      ['Архив',collectionLink({archive:'1'}),page==='news'&&section==='archive'],
+      ...[['Сборки','collections'],['Интересы','preferences'],['Глубина','depth'],['Журнал','log']]
+        .map(([label,tab])=>[label,collectionLink({tab}),page==='news'&&section===tab]),
+    ]),
+    group('Чаты', [
+      ['Темы','?app=chats',page==='chats'&&!query.has('tab')],
+      ...[['Источники','sources'],['Глубина','depth'],['Журнал','log']]
+        .map(([label,tab])=>[label,'?app=chats&tab='+tab,page==='chats'&&section===tab]),
+    ]));
+}
+
+document.addEventListener('click',event=>{
+  if(navigator.open && !navigator.contains(event.target)) navigator.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && navigator.open) {
+    navigator.open=false;
+    navigator.querySelector('summary').focus();
+  }
+});
 
 function newsTabs(current) {
   const selector = el('select',{'aria-label':'Сборка новостей'},
@@ -299,7 +333,7 @@ function chatTabs(current) {
     ['Темы','?app=chats',current==='topics'],
     ['Источники','?app=chats&tab=sources',current==='sources'],
     ['Глубина','?app=chats&tab=depth',current==='depth'],
-    ['Журнал','?app=console&module=chats',false],
+    ['Журнал','?app=chats&tab=log',current==='log'],
   ]);
 }
 
@@ -623,8 +657,8 @@ async function modelSettings() {
   main.replaceChildren(heading('Настройки','Модели для общих задач и отдельных приложений'),form,attachmentPanel());
 }
 
-async function consolePage(newsApp=false) {
-  const chatLogs = !newsApp && query.get('module') === 'chats';
+async function consolePage(module) {
+  const chatLogs = module==='chats' || (!module && query.get('module') === 'chats');
   const prefix = chatLogs?'chats/':'';
   const start = el('button',{class:'primary'},'Собрать и разобрать');
   const log = el('section',{class:'panel',role:'region','aria-label':chatLogs?'Журнал чатов':'Журнал новостей'});
@@ -640,8 +674,8 @@ async function consolePage(newsApp=false) {
     catch(error){notify(error.message);}finally{start.disabled=false;}};
   const refreshButton = el('button',{type:'button'},'Обновить');
   refreshButton.onclick = refresh;
-  main.replaceChildren(heading(newsApp?'Новости':'Консоль','Ручной запуск без отправки'),
-    newsApp?newsTabs('log'):tabs('Журналы приложений',[
+  main.replaceChildren(heading(module==='news'?'Новости':module==='chats'?'Чаты':'Консоль','Ручной запуск без отправки'),
+    module==='news'?newsTabs('log'):module==='chats'?chatTabs('log'):tabs('Журналы приложений',[
       ['Новости','?app=console&module=news',!chatLogs],
       ['Чаты','?app=console&module=chats',chatLogs],
     ]),
@@ -667,9 +701,9 @@ async function boot() {
     }
     const state=await api('state');
     status.replaceChildren(el('i'),document.createTextNode('Hermes'));
-    for(const link of document.querySelectorAll('.dock a')) {
-      if(link.dataset.app===page) link.setAttribute('aria-current','page');
-    }
+    navigator.querySelector('nav')?.remove();
+    navigator.append(destinations());
+    navigator.hidden=false;
     if(page==='news') {
       newsSets=(await api('news/collections')).items;
       const tab=query.get('tab');
@@ -678,23 +712,26 @@ async function boot() {
         const {drawNewsSets,drawNewsDepth}=await import('./news-sets.js');
         const draw=tab==='collections'?drawNewsSets:drawNewsDepth;
         await draw({api,el,notify,heading,main,tabs:newsTabs(tab),collection});
-      } else if(tab==='log') await consolePage(true);
+      } else if(tab==='log') await consolePage('news');
       else await drawNews();
     }
     else if(page==='chats'&&query.get('tab')==='depth') {
       const {drawChatHistory}=await import('./chat-history.js');
       await drawChatHistory({api,el,notify,heading,main,tabs:chatTabs('depth')});
     }
+    else if(page==='chats'&&query.get('tab')==='log') await consolePage('chats');
     else if(page==='chats') await drawChats();
     else if(page==='devils') {
       document.head.append(el('link',{rel:'stylesheet',href:'assets/devils.css'}));
       const {drawDevils}=await import('./devils.js');
-      await drawDevils({main,api,el,notify,heading});
+      document.body.classList.add('game-mode');
+      await drawDevils({main,api,el,notify,heading,nav:destinations()});
     }
     else if(page==='settings') await modelSettings();
     else if(page==='console') await consolePage();
     else drawHome();
   } catch(error) {
+    document.body.classList.remove('game-mode');
     if(error.status===401){status.textContent='Вход';authPage();return;}
     status.textContent='Ошибка';
     main.replaceChildren(el('div',{class:'panel empty'},error.message));

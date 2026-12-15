@@ -240,7 +240,7 @@ function portrait(kind) {
   return wrap;
 }
 
-export async function drawDevils({main,api,el,notify}) {
+export async function drawDevils({main,api,el,notify,nav}) {
   const make=(tag,cls,...children)=>el(tag,cls?{class:cls}:{},...children);
   const btn=(label,cls,action,attrs={})=>{
     const button=el('button',{type:'button',class:cls,...attrs},label);
@@ -249,6 +249,30 @@ export async function drawDevils({main,api,el,notify}) {
   const badge=status=>make('span','dv-badge '+stateTone(status),make('i'),stateText(status));
   const game=make('section','dv-game');
   main.replaceChildren(game);
+  const gameMenu=make('div','dv-game-menu');
+  gameMenu.setAttribute('role','region');
+  gameMenu.setAttribute('aria-label','Меню игры');
+  const exit=el('a',{class:'dv-menu-exit',href:'?app=home'},'← Выйти из усадьбы');
+  gameMenu.append(exit);
+  if(nav)gameMenu.append(nav);
+  const toggleMenu=()=>{
+    const open=gameMenu.hidden;
+    gameMenu.hidden=!open;
+    menuToggle.setAttribute('aria-expanded',String(open));
+    if(open) exit.focus(); else menuToggle.focus();
+  };
+  const menuToggle=btn('☰','dv-menu-toggle',toggleMenu,
+    {'aria-expanded':'false','aria-controls':'devils-menu','aria-label':'Меню игры'});
+  gameMenu.id='devils-menu';gameMenu.hidden=true;
+  game.append(menuToggle,gameMenu);
+  game.tabIndex=-1;
+  game.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(modal?.open){modal.close();e.preventDefault();return;}
+    if(placing){cancelPlace();e.preventDefault();return;}
+    toggleMenu();
+    e.preventDefault();
+  });
   let snapshot, selected='', district=zoneIndex(storageGet('district')), tab='node', zoom=1;
   let placing=null, modal=null, busy=false, scrollTimer, width=0, mapKey='', panelKey='', pollTimer;
   let scrollTarget=null;
@@ -334,7 +358,6 @@ export async function drawDevils({main,api,el,notify}) {
   };
   viewport.onkeydown=e=>{
     if(e.target!==viewport)return;
-    if(e.key==='Escape'){cancelPlace();return;}
     if(e.key==='Enter'&&placing){placeAtCenter();e.preventDefault();return;}
     const direction={ArrowLeft:[-80,0],ArrowRight:[80,0],ArrowUp:[0,-55],ArrowDown:[0,55]}[e.key];
     if(direction){e.preventDefault();viewport.scrollBy(...direction);}

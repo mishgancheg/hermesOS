@@ -10,6 +10,14 @@
   width:100%;max-width:1440px;margin:0 auto;color:var(--dv-ink);
   font-family:'Segoe UI',system-ui,sans-serif;line-height:1.35;
 }
+.game-mode {margin:0;min-height:100dvh;background:#171e19}
+.game-mode .dv-game {width:100%;max-width:none;min-height:100dvh;padding:14px clamp(10px,2vw,28px) 18px}
+.dv-game-menu {display:grid;gap:8px;position:fixed;inset:64px 12px auto auto;z-index:300;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow:auto;padding:10px;background:#272f28;border:2px solid #92845c;border-radius:5px;box-shadow:0 10px 24px #111c}
+.dv-game-menu[hidden] {display:none}
+.dv-game-menu a {color:#e5d7af;font-size:13px;font-weight:650;padding:7px 10px;border:1px solid #657052;border-radius:4px;text-decoration:none;background:#354033}
+.dv-game-menu .dv-menu-exit { min-height:44px;display:flex;align-items:center; }
+.dv-game-menu a:hover {background:#4a5742}
+.dv-game .dv-menu-toggle {position:fixed;right:12px;top:10px;z-index:310;display:grid;place-items:center;min-width:48px;min-height:48px;padding:8px;border:1px solid #92845c;border-radius:5px;background:#343e32;color:#f1dfae;box-shadow:0 3px 12px #1119;font-size:20px}
 .dv-game *, .dv-game *::before, .dv-game *::after {box-sizing:border-box}
 .dv-game h1,.dv-game h2,.dv-game h3,.dv-game p {margin:0;color:inherit;letter-spacing:normal}
 .dv-game button,.dv-game input,.dv-game textarea,.dv-game select {font:inherit}
@@ -18,6 +26,7 @@
 .dv-game button:disabled {opacity:.46;cursor:default}
 .dv-game :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible {outline:3px solid #e9c579;outline-offset:3px;z-index:110}
 .dv-game button:active:not(:disabled) {filter:brightness(.91)}
+.game-mode .dv-heading { padding-right:52px; }
 .dv-heading,.dv-title,.dv-stats,.dv-map-head,.dv-map-name,.dv-map-tools,.dv-map-foot,.dv-zone-nav,.dv-panel-tabs,.dv-dialog-head,.dv-edit-preview,.dv-task-status,.dv-node-title,.dv-node-status,.dv-codex-state {display:flex;align-items:center}
 .dv-heading {justify-content:space-between;gap:14px;margin:0 0 17px}
 .dv-title {gap:14px}
@@ -43,6 +52,8 @@
 .dv-game .dv-tool {font:600 19px/1 'Segoe UI',sans-serif}
 .dv-game .dv-tool:hover:not(:disabled),.dv-game .dv-mini:hover,.dv-game .dv-secondary:hover {background:#505a44}
 .dv-viewport {position:relative;width:100%;height:clamp(330px,36vw,500px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#717b5f #354033;background:#7d8c62;cursor:grab;user-select:none;isolation:isolate}
+.game-mode .dv-layout {grid-template-columns:minmax(0,1fr) minmax(270px,31%)}
+.game-mode .dv-viewport {height:calc(100dvh - 190px);min-height:400px;max-height:calc(100dvh - 160px)}
 .dv-viewport:focus-visible {outline-offset:-3px!important}
 .dv-viewport.panning,.dv-viewport.panning * {cursor:grabbing!important}
 .dv-viewport.placing,.dv-viewport.placing * {cursor:crosshair!important}
@@ -145,6 +156,7 @@
 @media(min-width:1200px){.dv-pane{padding:18px}.dv-layout{grid-template-columns:minmax(0,1fr) 325px}}
 @media(max-width:900px){.dv-stat{display:flex;flex-direction:column;gap:3px;padding:8px 11px}.dv-stat span{font-size:10px}.dv-layout{gap:9px}.dv-game .dv-zone-tab{padding:6px}.dv-game .dv-build{padding:7px}.dv-map-foot{padding:7px 5px}}
 @media(max-width:760px){.dv-layout{grid-template-columns:1fr}.dv-heading{gap:7px;margin-bottom:10px}.dv-title{gap:8px}.dv-emblem{width:37px;height:39px}.dv-emblem canvas{width:24px;height:26px}.dv-game .dv-title h1{font-size:24px}.dv-game .dv-title p{font-size:10px;letter-spacing:.02em}.dv-stat{padding:5px 7px}.dv-stat strong{font-size:11px}.dv-stat span{font-size:9px}.dv-viewport{height:clamp(300px,62vw,390px)}.dv-pane{padding:13px}.dv-node-title h2{font-size:21px}.dv-game .dv-tool,.dv-game .dv-zone-tab,.dv-game .dv-p-tab,.dv-game .dv-build{min-height:36px}.dv-game .dv-zone-tab{padding:5px 7px}.dv-portrait{width:55px;height:55px}.dv-portrait>.dv-sprite{width:50px;height:50px}.dv-placement{flex-wrap:wrap}.dv-placement span{flex-basis:100%}}
+@media(max-width:760px){.game-mode .dv-layout{grid-template-columns:1fr}.game-mode .dv-viewport{height:clamp(340px,56dvh,620px);min-height:340px;max-height:none}.game-mode .dv-game{padding:10px 8px 18px}}
 @media(max-width:360px){.dv-emblem{display:none}.dv-stat{padding:5px}.dv-game .dv-zone-tab{padding:5px}.dv-game .dv-prev,.dv-game .dv-next{min-width:17px}}
 @media(prefers-reduced-motion:reduce){.dv-worker.walking{animation:none}}
 .dv-census {display:block;font-size:10px;font-weight:600;line-height:1.2;color:#c3caac;margin-top:1px}
