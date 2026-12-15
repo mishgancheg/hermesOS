@@ -47,7 +47,7 @@ def validate_payload(plaintext):
     if not 24 <= len(content.strip()) <= 128 or any(c not in b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-=\n' for c in content):
         raise ValueError('Некорректный ключ доступа')
     skill=base64.b64decode(doc['files']['workbench-deployment/SKILL.md'], validate=True)
-    if not skill.startswith(b'---\n') or len(skill) > 32768:
+    if not skill.startswith((b'---\n', b'---\r\n')) or len(skill) > 32768:
         raise ValueError('Некорректный навык')
     return {'access-key': content, 'workbench-deployment/SKILL.md': skill}
 
