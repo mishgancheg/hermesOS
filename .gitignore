@@ -10,3 +10,8 @@ __pycache__/
 .env
 .env.workbench
 *.wbx
+
+# Локальные ключи и ключевой материал — никогда не коммитить
+/github
+/github.pub
+/MMV_0x9FE2D617799D529E_public.asc
