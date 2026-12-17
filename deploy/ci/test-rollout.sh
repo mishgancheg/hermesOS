@@ -176,12 +176,12 @@ third=$(new_commit third)
 printf '123\n456\n' > "$fixture/cgroup/slot-8794/cgroup.procs"
 bash "$rollout"
 test "$(cat "$fixture/proxy")" = '8795 8794'
-! grep -q '^stop 8794$' "$fixture/logs/calls"
+test "$(grep -c '^stop 8794$' "$fixture/logs/calls" || true)" -eq 0
 printf '123\n' > "$fixture/cgroup/slot-8794/cgroup.procs"
 touch "$fixture/connections"
 bash "$rollout"
 test "$(cat "$fixture/proxy")" = '8795 8794'
-! grep -q '^stop 8794$' "$fixture/logs/calls"
+test "$(grep -c '^stop 8794$' "$fixture/logs/calls" || true)" -eq 0
 rm "$fixture/connections"
 bash "$rollout"
 test "$(cat "$fixture/proxy")" = '8794 8795'

@@ -205,7 +205,8 @@ idle() {
 defer() { log 'Standby still has active work; postponed rollout'; exit 0; }
 
 reason=standby
-proxy_status && [[ "$primary" == "$previous" ]]
+proxy_status
+[[ "$primary" == "$previous" ]]
 target_state=$(systemctl --user show -p ActiveState --value "$unit")
 case "$target_state" in
  active) idle || defer ;;
@@ -245,11 +246,13 @@ done
 systemctl --user enable "$unit"
 
 reason=public-health
-proxy_status && [[ "$primary" == "$previous" ]]
+proxy_status
+[[ "$primary" == "$previous" ]]
 basic_health "$(direct "$previous")"
 write_state "$pending" "$previous $target $standby"
 proxy set "$target" "$previous"
-proxy_status && [[ "$primary $standby" == "$target $previous" ]]
+proxy_status
+[[ "$primary $standby" == "$target $previous" ]]
 ready=0
 for ((attempt=1; attempt<=attempts; attempt++)); do
  if candidate_health "$public"; then ready=1; break; fi
