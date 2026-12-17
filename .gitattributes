@@ -1,2 +1,5 @@
 scripts/* text eol=lf
 deploy/ci/*.sh text eol=lf
+
+# These are versioned preview artifacts verified by their exact bytes.
+static/playground-infernum/*.html -text
