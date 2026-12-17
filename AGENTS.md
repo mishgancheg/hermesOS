@@ -19,6 +19,12 @@ Work inside this repository. Open it as a WebStorm project and use the shared De
 - Every LLM call declares an app, a step, and one level: `low`, `medium`, `hard`, or `decision`. Register the step in `workbench/models.py`. Use the shared loopback-only router and apply the app override before the universal defaults. The decision layer may use the deterministic rule, a local LLM, or a local decision engine.
 - Chat histories enter the model only for explicitly selected chats. Keep per-chat cursors and summaries separate and retain no raw chat text in Workbench. Do not send routine chatter or expose chat content via tools outside the owner's authorized Telegram DM.
 
+## Subagents
+
+- Delegate independent workstreams to parallel subagents when the task has separate deliverables or benefits from an independent review and the runtime supports delegation. Respect user limits on delegation. Keep small or tightly coupled changes in one session.
+- Agree on the target checkout, file ownership, shared interfaces, and test evidence before parallel edits. The lead session integrates the changes, runs the shared checks, and owns the final report.
+- Use the role catalog, assignment template, and handoff workflow in [Subagent workflow](docs/SUBAGENTS.md). Applicable user instructions and workspace boundaries also apply to every delegate.
+
 ## Project skills
 
 - Read [Workbench modules](.agents/skills/workbench-modules/SKILL.md) when adding a route, process, scheduled task or data model.

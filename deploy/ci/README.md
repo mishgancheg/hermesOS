@@ -1,28 +1,34 @@
-# CI и обновление Workbench
+# CI и серверная выкладка Workbench
 
-GitHub Actions проверяет каждый push и pull request в Ubuntu с изолированной базой. Серверный таймер самостоятельно проверяет main. Он обновляет приложение только после успешного push-запуска `.github/workflows/ci.yml` для того же commit SHA. Публикация ветки и настройка репозитория выполняются владельцем.
+GitHub Actions проверяет push и pull request в изолированной среде. Серверный таймер следит за выбранной веткой, обычно main. Кандидат допускается к выкладке после успешного push-запуска ci.yml для того же SHA и ветки. Выпущенный SHA повторно не собирается.
 
-## Подключение сервера
+## Выкладка и откат
 
-Условия: Linux, systemd user, git, Node 22, Python 3.11/3.12, curl, flock и read-only доступ checkout к origin. Для приватного репозитория нужен токен GitHub с правом читать Actions. SSH host key GitHub проверяется обычными настройками пользователя. Состояние и секреты Workbench должны находиться вне выпуска.
+1. Обновлятор выгружает точный Git-коммит в отдельный каталог. npm run check использует временные HOME, состояние и профиль Hermes. Доставка и реальные расписания в эту среду не входят.
+2. Обновлятор делает защищённый online-снимок баз Workbench и запускает кандидата на отдельном loopback-порту. Проверяются HTML, JS, маркер SHA, закрытые API и авторизованная проекция. Пользовательские запросы обслуживает действующая версия.
+3. Root-помощник проверяет конфигурацию Nginx и делает graceful reload. Кандидат становится основным, прежняя версия остаётся резервной. При ошибке публичной HTTPS-проверки прокси возвращается на прежний порт.
+4. При следующей выкладке резервный процесс выводится из маршрутизации перед переиспользованием порта. Обновлятор ждёт завершения соединений и проверяет дочерние процессы systemd. Если прежний воркер занят, обновление откладывается.
 
-1. Проверь `npm run check` и что GitHub Actions включён в репозитории. Выполни первый push ветки main и дождись успешного CI.
-2. Создай `~/.config/hermes-workbench/deploy.env` с правами 600:
+Результат неудачного запуска сохраняется в rollout-failed. Таймер ждёт CI и повторяет проверку на следующем тике. После прочих ошибок перед повтором действует задержка 15 минут. rollout-pending помогает восстановить прежний прокси после прерванного переключения.
 
-```ini
-WORKBENCH_REPOSITORY=/absolute/path/to/checkout
-WORKBENCH_DEPLOY_ROOT=/absolute/path/to/releases-root
-WORKBENCH_PYTHON=/absolute/path/to/venv/bin/python
-WORKBENCH_GITHUB_REPOSITORY=owner/repository
-WORKBENCH_DEPLOY_BRANCH=main
-WORKBENCH_SERVICE=hermes-workbench.service
-WORKBENCH_HEALTH_URL=http://127.0.0.1:8793/
-# Для приватного репозитория также WORKBENCH_GITHUB_TOKEN, только чтение Actions.
-```
+Новая версия должна поддерживать общую схему SQLite и совместимые маршруты с прежней версией. Откат прокси сохраняет записи, сделанные во время работы выпуска. Снимки SQLite остаются в приватном каталоге для отдельного восстановления оператором.
 
-3. Размести `deploy.sh`, `update.sh`, `verify-check.py` в `~/.local/lib/hermes-workbench/`; файлы должны принадлежать владельцу сервиса. В systemd unit приложения используй `WorkingDirectory=<WORKBENCH_DEPLOY_ROOT>/current` и стабильный Python вне выпусков. Укажи постоянные переменные приложения и отдельный `WORKBENCH_STATE` в unit или в его EnvironmentFile. Подключи необходимые зависимости к venv заранее. Перенос unit требует проверки конфигурации конкретной установки.
-4. Первый выпуск: вызови `update.sh` от владельца приложения. Проверь приложение и журнал, затем установи `workbench-update.service` и `workbench-update.timer` в `~/.config/systemd/user/`, выполни `systemctl --user daemon-reload` и `systemctl --user enable --now workbench-update.timer`.
+Nginx может перейти на резерв при ошибке соединения до отправки ответа клиенту. Повтор запросов, изменяющих состояние и уже переданных серверу, не включён. [Документация Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream)
 
-Каждый новый SHA экспортируется через `git archive` в отдельную папку, проходит `npm run check`, после чего символическая ссылка `current` переключается атомарно. После перезапуска проверяются главная страница и закрытые GET-маршруты новостей, чатов, настроек моделей и «Чертей». Запросы к этим API без ключа должны вернуть HTTP 401. Чтобы проверять прокси, укажи в `WORKBENCH_HEALTH_URL` базовый URL с префиксом `/agent-desk/`. При ошибке перезапуска или HTTP-проверки восстанавливается предыдущая ссылка. Историю выпусков и базу приложение не удаляет.
+## Подключение
 
-Для отката выполни `deploy.sh <полный SHA>` от владельца сервиса. Это ручная операция; автоматический таймер снова выберет main, поэтому при необходимости останови таймер. Журнал: `journalctl --user -u workbench-update.service -f`. Изолированная проверка сценария без systemd и Telegram: `deploy/ci/test-deploy.sh`.
+Нужны Linux, systemd user, Git, Node 22 с npm, стабильный Python, curl, iproute2, flock и Nginx. Для SSH-origin требуется закреплённый ключ GitHub. Состояние, runtime.env и Python находятся вне выпусков.
+
+В приватном ~/.config/hermes-workbench/deploy.env с правами 600 указываются переменные WORKBENCH_REPOSITORY, WORKBENCH_DEPLOY_ROOT, WORKBENCH_PYTHON, WORKBENCH_NODE_BIN, WORKBENCH_GITHUB_REPOSITORY, WORKBENCH_DEPLOY_BRANCH, WORKBENCH_STATE и WORKBENCH_PUBLIC_URL. Используйте тот же публичный HTTPS-адрес с префиксом, что у сервиса. WORKBENCH_HEALTH_URL позволяет переопределить адрес проверки. Для приватного репозитория понадобится WORKBENCH_GITHUB_TOKEN с доступом на чтение Actions.
+
+Установите rollout.sh, verify-check.py и snapshot_state.py в ~/.local/lib/hermes-workbench. Три пользовательских unit-файла разместите в ~/.config/systemd/user. Шаблон hermes-workbench@.service использует каталог ~/.local/state/hermes-workbench-deploy и открывает порты 8794 и 8795 только на loopback. Если нужен другой путь, синхронно измените WorkingDirectory.
+
+Установите proxy-switch.sh как root-помощник /usr/local/sbin/workbench-proxy-switch. Он управляет только существующим /etc/nginx/snippets/hermes-workbench.conf и отдельным upstream в /etc/nginx/conf.d. Допустимые порты 8793, 8794, 8795. Нулевое значение означает отсутствие резервного процесса. Помощник и установленные файлы выкладки обновляет оператор.
+
+При переходе с прежнего порта 8793 оставьте старый процесс доступным. Первый выпуск прогреет 8794 и переведёт прокси. Убедитесь, что у пользователя сервиса включён linger, запустите systemctl --user daemon-reload и включите workbench-update.timer. Посмотрите результат первого цикла в journalctl --user -u workbench-update.service.
+
+## Проверки и восстановление
+
+Локальная репетиция использует npm run check, deploy/ci/test-deploy.sh и deploy/ci/test-rollout.sh. В рабочем окружении sudo -n /usr/local/sbin/workbench-proxy-switch status показывает основной и резервный порты.
+
+При ручном откате сначала остановите таймер. Проверьте прежний слот напрямую и примените workbench-proxy-switch set с его портом в качестве основного. Затем проверьте публичный адрес, закрытые API и маркер выпуска. Возобновляйте таймер после исправления выпуска. deploy.sh оставлен для проверок прежней однопроцессной схемы.

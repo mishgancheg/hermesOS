@@ -34,3 +34,5 @@ jobs:
           fi
       - name: Test release and rollback
         run: deploy/ci/test-deploy.sh
+      - name: Test standby rollout and rollback
+        run: deploy/ci/test-rollout.sh

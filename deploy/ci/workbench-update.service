@@ -3,4 +3,6 @@ Description=Update Workbench from its configured Git branch
 [Service]
 Type=oneshot
 EnvironmentFile=%h/.config/hermes-workbench/deploy.env
-ExecStart=%h/.local/lib/hermes-workbench/update.sh
+ExecStart=%h/.local/lib/hermes-workbench/rollout.sh
+TimeoutStartSec=20min
+Nice=5

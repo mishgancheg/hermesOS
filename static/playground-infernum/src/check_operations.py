@@ -137,6 +137,47 @@ def mounted(browser, base, container, state, capture):
     context.close()
 
 
+def mounted_comparison(browser, base, container, state):
+    variants = "p6-citadel-observation,p7-citadel-release-candidate"
+    key = subprocess.check_output(["docker", "exec", container, "cat", state + "/access-key"], text=True).strip()
+    for width, height in [(1400, 900), (390, 844)]:
+        phone = width == 390
+        context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
+        assert context.request.post(base + "/api/login", data={"key": key}).ok
+        page = context.new_page()
+        page.goto(base + "/?app=playground&project=infernum&view=compare&compare=" + variants)
+        mode = page.get_by_role("combobox", name="Режим сравнения")
+        mode.select_option("preview")
+        frames = page.locator("iframe.pg-iframe")
+        dialog = page.locator("dialog.pg-dialog")
+        expect(frames).to_have_count(2)
+        initial_map = frames.last.content_frame.locator("#p3-map")
+        expect(initial_map).to_be_attached(timeout=20000)
+        initial_map.evaluate("map => map.dataset.testComparison = 'preserved'")
+        page.get_by_role("button", name="На весь экран", exact=True).click()
+        expect(dialog).to_be_visible()
+        expect(frames).to_have_count(2)
+        expect(dialog.locator("iframe.pg-iframe")).to_have_count(2)
+        if page.evaluate("typeof Element.prototype.moveBefore === 'function'"):
+            expect(frames.last.content_frame.locator("#p3-map")).to_have_attribute("data-test-comparison", "preserved")
+        dialog.get_by_role("button", name="Закрыть", exact=True).click()
+        expect(dialog.locator("iframe.pg-iframe")).to_have_count(0)
+        expect(frames).to_have_count(2)
+        page.get_by_role("button", name="На весь экран", exact=True).click()
+        dialog.get_by_role("combobox", name="Режим сравнения").select_option("details")
+        expect(frames).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(mode).to_have_value("details")
+        page.get_by_role("link", name="INFERNUM · Кандидат к локальному внедрению", exact=True).click()
+        page.get_by_role("button", name="Открыть прототип", exact=True).click()
+        expect(dialog).to_be_visible()
+        # A same-document Back navigation discards the preview opened on the old route.
+        page.evaluate("history.back()")
+        expect(page.get_by_role("heading", name="Сравнение", exact=True)).to_be_visible()
+        expect(dialog).not_to_be_visible()
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--capture", action="store_true")
@@ -149,6 +190,7 @@ def main():
         local(browser, args.capture and not args.base)
         if args.base:
             mounted(browser, args.base, args.container, args.state, args.capture)
+            mounted_comparison(browser, args.base, args.container, args.state)
         browser.close()
     print("INFERNUM P4–P7 browser checks passed.")
 

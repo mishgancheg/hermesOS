@@ -1,0 +1,17 @@
+[Unit]
+Description=Hermes Workbench (loopback port %i)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/state/hermes-workbench-deploy/current-%i
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=%h/.config/hermes-workbench/deploy.env
+Environment=WORKBENCH_CONFIG=%h/.config/hermes-workbench/runtime.env
+ExecStart=/bin/bash -ec 'exec "$$WORKBENCH_PYTHON" -m uvicorn workbench.api:app --host 127.0.0.1 --port %i --timeout-graceful-shutdown 45'
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=55
+
+[Install]
+WantedBy=default.target

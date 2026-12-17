@@ -319,6 +319,7 @@ export async function drawPlayground({root, api, notify}) {
   });
   window.addEventListener('popstate', () => {
     if (new URLSearchParams(location.search).get('app') !== 'playground') return;
+    if (modal.open) modal.close();
     route = readRoute();
     stageFilter = route.stage;
     compared = route.compare?.split(',') || [];
@@ -998,7 +999,7 @@ export async function drawPlayground({root, api, notify}) {
       render();
       app.querySelector('[name="compare-mode"]')?.focus();
     };
-    function grid(full = false) {
+    function grid() {
       if (!shown.length) return empty('Для сравнения нужны сохранённые результаты.');
       return node('div', {class:'pg-compare'}, shown.map(item => {
         const photo = picture(item);
@@ -1010,20 +1011,33 @@ export async function drawPlayground({root, api, notify}) {
           : photo ? button(screenshot(photo, item.title), () => showImage(photo, item), {class:'pg-card-image'})
           : empty('Скриншот отсутствует.');
         return node('article', {class:'pg-card'}, body, node('header', {class:'pg-card-copy pg-row'},
-          node('h3', {}, routeAnchor(item.title, target, {}, full ? () => modal.close() : null)),
+          node('h3', {}, routeAnchor(item.title, target, {}, () => { if (modal.open) modal.close(); })),
           status(item.review_status)));
       }));
     }
+    const inline = node('div', {}, grid());
     function fullComparison() {
       const control = makeMode();
-      const results = node('div', {}, grid(true));
+      const results = node('div', {});
+      let comparison = inline.firstElementChild;
+      function moveTo(target) {
+        // Moving the live grid preserves the iframe sessions where the browser supports it.
+        if (target.moveBefore && comparison.isConnected) target.moveBefore(comparison, null);
+        else target.append(comparison);
+      }
       control.onchange = () => {
         compareMode = control.value;
-        results.replaceChildren(grid(true));
-        render();
+        comparison = grid();
+        results.replaceChildren(comparison);
       };
       dialog('Сравнение вариантов', node('div', {class:'pg-media-body pg-compare-full'},
         node('div', {class:'pg-row'}, control), results), true);
+      moveTo(results);
+      modal.addEventListener('close', () => {
+        if (inline.isConnected) moveTo(inline);
+        else comparison.remove();
+        mode.value = compareMode;
+      }, {once:true});
     }
     const pane = node('div', {class:'pg-stack'},
       node('div', {class:'pg-section-head'}, node('h2', {tabindex:-1}, 'Сравнение'),
@@ -1033,7 +1047,7 @@ export async function drawPlayground({root, api, notify}) {
         all.map(item => node('label', {class:'pg-checkbox'}, input('variants', {
           type:'checkbox', value:item.id, checked:shown.includes(item), disabled:shown.length >= 4 && !shown.includes(item),
         }), item.title))) : null,
-      grid());
+      inline);
     pane.querySelector('.pg-compare-picker')?.addEventListener('change', event => {
       const selected = [...pane.querySelectorAll('input[name="variants"]:checked')].map(control => control.value);
       if (selected.length < Math.min(2, all.length)) {
