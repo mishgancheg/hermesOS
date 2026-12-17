@@ -114,6 +114,12 @@ def login(data:Login, request:Request, response:Response):
     return {"ok":True}
 
 
+@app.post("/api/settings/access-key", dependencies=[Depends(require)])
+def reveal_access_key(request: Request):
+    # require already matched this cookie against the current stored key.
+    return {"key": request.cookies[COOKIE]}
+
+
 @app.get("/")
 def index():
     return FileResponse(static/"index.html")

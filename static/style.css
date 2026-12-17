@@ -293,6 +293,12 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent);
 .fields .source-row { display: flex; min-height: 53px; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 3px; border-bottom: 1px solid var(--rule); }
 .source-row strong,.source-row small { display: block; }
 .source-row input { flex-shrink: 0; }
+.access-key-panel { display: grid; gap: 10px; margin-bottom: 16px; }
+.access-key-panel h2 { font-size: 16px; }
+#access-key-mask { padding: 8px 11px; border: 1px solid var(--rule); border-radius: 11px; color: var(--muted); letter-spacing: .12em; }
+#copy-access-key { min-height: 44px; }
+#copy-access-key[aria-disabled="true"] { opacity: .57; cursor: wait; }
+#access-key-feedback:empty { margin-top: -10px; }
 .model-grid { display: grid; gap: 14px; }
 .model-panel { display: grid; gap: 13px; align-content: start; margin: 0; }
 .model-panel legend { padding: 0 8px; font-size: 16px; font-weight: 720; }

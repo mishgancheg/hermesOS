@@ -56,6 +56,39 @@ class WorkbenchTest(unittest.TestCase):
         self.assertEqual(request.status_code, 403)
         self.assertIsNone(self.client.get("/api/state").json()["settings"]["threshold"])
 
+    def test_existing_access_key_requires_authenticated_same_origin_post(self):
+        key = "synthetic-workbench-access-key"
+        key_file = store.ROOT / "access-key"
+        key_file.write_text(key + "\n", encoding="utf-8")
+        original_mtime = key_file.stat().st_mtime_ns
+        endpoint = "/api/settings/access-key"
+        origin = {"Origin": "http://testserver"}
+
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn(key, page.text)
+        anonymous = self.client.post(endpoint, headers=origin)
+        self.assertEqual(anonymous.status_code, 401)
+        self.assertNotIn(key, anonymous.text)
+
+        login = self.client.post("/api/login", json={"key": key})
+        self.assertEqual(login.json(), {"ok": True})
+        foreign = self.client.post(endpoint, headers={"Origin": "https://else.test"})
+        self.assertEqual(foreign.status_code, 403)
+        self.assertNotIn(key, foreign.text)
+        self.assertEqual(self.client.get(endpoint).status_code, 405)
+        state = self.client.get("/api/state")
+        self.assertEqual(state.status_code, 200)
+        self.assertNotIn(key, state.text)
+
+        response = self.client.post(endpoint, headers=origin)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"key": key})
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertNotIn("Set-Cookie", response.headers)
+        self.assertEqual(key_file.read_text(encoding="utf-8"), key + "\n")
+        self.assertEqual(key_file.stat().st_mtime_ns, original_mtime)
+
     def test_preferences_persist_and_validate_an_explicit_zero_threshold(self):
         self.authenticate()
         prefs = {"threshold": 0, "topics": {"дизайн": -8}, "notes": "Только факты", "send_enabled": False}

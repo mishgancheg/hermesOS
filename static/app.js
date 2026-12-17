@@ -55,7 +55,7 @@ function destinations() {
   return el('nav',{class:'destination-list','aria-label':'Разделы Workbench'},
     group(null,[['Рабочий стол','?app=home',page==='home'],
       ['Черти','?app=devils',page==='devils'],
-      ['Модели','?app=settings',page==='settings'],
+      ['Настройки','?app=settings',page==='settings'],
       ['Консоль','?app=console',page==='console']]),
     group('Новости', [
       ['Лента',collectionLink(),page==='news'&&section==='feed'&&!selected&&!selectedPost],
@@ -693,7 +693,48 @@ async function modelSettings() {
     } catch(error) { notify(error.message); }
     finally { save.disabled=false; }
   };
-  main.replaceChildren(heading('Настройки','Модели для общих задач и отдельных приложений'),form,attachmentPanel());
+  main.replaceChildren(heading('Настройки','Ключ доступа и маршруты моделей'),accessKeyPanel(),form,attachmentPanel());
+}
+
+function accessKeyPanel() {
+  const mask = el('span',{id:'access-key-mask',role:'img','aria-label':'Ключ скрыт'},'••••••••••••');
+  const feedback = el('p',{id:'access-key-feedback',role:'status','aria-live':'polite'});
+  const copy = el('button',{id:'copy-access-key',type:'button','aria-describedby':feedback.id},'Копировать');
+  copy.onclick = async () => {
+    if (copy.getAttribute('aria-disabled') === 'true') return;
+    const clipboard = window.navigator.clipboard;
+    const canWriteItem = typeof clipboard?.write === 'function' && typeof window.ClipboardItem === 'function';
+    if (!canWriteItem && typeof clipboard?.writeText !== 'function') {
+      feedback.className = 'error';
+      feedback.textContent = 'Буфер обмена недоступен в этом браузере.';
+      return;
+    }
+    copy.setAttribute('aria-disabled','true');
+    feedback.className = 'muted';
+    feedback.textContent = 'Копируем ключ…';
+    const key = api('settings/access-key','POST').then(result => {
+      if (typeof result?.key !== 'string' || !result.key) throw new Error();
+      return result.key;
+    });
+    try {
+      if (canWriteItem) {
+        const content = key.then(value => new Blob([value],{type:'text/plain'}));
+        // Start the clipboard write within the click, before the network response arrives.
+        const write = async () => clipboard.write([new window.ClipboardItem({'text/plain':content})]);
+        await Promise.all([content,write()]);
+      } else {
+        await clipboard.writeText(await key);
+      }
+      feedback.textContent = 'Ключ скопирован.';
+    } catch {
+      feedback.className = 'error';
+      feedback.textContent = 'Не удалось скопировать ключ. Повторите попытку.';
+    } finally {
+      copy.removeAttribute('aria-disabled');
+    }
+  };
+  return el('section',{id:'access-key-panel',class:'panel access-key-panel','aria-labelledby':'access-key-title'},
+    el('h2',{id:'access-key-title'},'Ключ доступа'),el('div',{class:'row'},mask,copy),feedback);
 }
 
 async function consolePage(module) {
