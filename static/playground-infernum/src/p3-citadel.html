@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INFERNUM · Книга цитадели</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<main id="p3-game" aria-label="INFERNUM">
+  <div id="p3-map" tabindex="0" role="region" aria-label="Карта цитадели" aria-describedby="p3-map-keys">
+    <canvas id="p3-renewed" aria-hidden="true"></canvas>
+    <canvas id="p3-classic" aria-hidden="true" hidden></canvas>
+    <div id="p3-labels"></div>
+  </div>
+  <p id="p3-map-keys" class="p3-screen-reader">Стрелки перемещают камеру. Плюс и минус меняют приближение. Home возвращает к Hermes. B открывает Книгу. При установке стрелки выбирают соседнюю клетку, Enter подтверждает координаты.</p>
+  <div id="p3-hud"></div>
+  <div class="p3-map-tools">
+    <button id="p3-district-up" class="p3-tool" type="button" hidden>Вернуться</button>
+    <output id="p3-status" aria-live="polite"></output>
+  </div>
+  <section id="p3-placement" aria-label="Строительство" hidden>
+    <label>Модуль <select id="p3-module"></select></label>
+    <p id="p3-site" aria-live="polite">Выберите место на карте.</p>
+    <div>
+      <button id="p3-place" class="p3-tool" type="button" disabled>Установить</button>
+      <button id="p3-stop-place" class="p3-tool" type="button">Отмена</button>
+    </div>
+  </section>
+  <aside id="p3-offer" aria-label="Пересборка города" hidden>
+    <button id="p3-offer-preview" class="p3-tool" type="button">Сравнить раскладки</button>
+    <button id="p3-offer-later" class="p3-tool" type="button">Позже</button>
+  </aside>
+  <section id="p3-comparison" aria-label="Сравнение раскладок" hidden>
+    <p id="p3-difference"></p>
+    <div>
+      <button id="p3-compare" class="p3-tool" type="button">Показать исходную</button>
+      <button id="p3-apply" class="p3-tool" type="button">Применить</button>
+      <button id="p3-cancel" class="p3-tool" type="button">Отмена</button>
+    </div>
+  </section>
+</main>
+<script>@@ASSETS@@</script>
+<script>@@SOURCE@@</script>
+</body>
+</html>

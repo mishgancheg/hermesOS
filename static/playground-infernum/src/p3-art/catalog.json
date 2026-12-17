@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "leather",
+      "file": "leather.webp",
+      "role": "texture",
+      "width": 144,
+      "height": 144,
+      "sha256": "801efea2d99a93fa4855776757ca266a556dd04a9856938bcd0fc8f5822b249f"
+    },
+    {
+      "name": "scroll",
+      "file": "scroll.webp",
+      "role": "texture",
+      "width": 144,
+      "height": 144,
+      "sha256": "8053c1891ebac632eb03a3c88e10fe9640605ca3bdb6e05192bf995deca107c1"
+    },
+    {
+      "name": "paper",
+      "file": "paper.webp",
+      "role": "texture",
+      "width": 144,
+      "height": 144,
+      "sha256": "495d657282cce6f80db9a7a0bafdb6bc462ea85828a24c55f82f4cd81b165697"
+    },
+    {
+      "name": "spine",
+      "file": "spine.webp",
+      "role": "ornament",
+      "width": 61,
+      "height": 260,
+      "sha256": "ad3bf1aa9835729f78cd54b74090d52f5ffe42a3875626b91e133136cfde9fae"
+    },
+    {
+      "name": "page-edge",
+      "file": "page-edge.webp",
+      "role": "ornament",
+      "width": 242,
+      "height": 100,
+      "sha256": "c156b945484b710c23d6072b2f70a68a39182844e66b0b57cad1adabf159c5c2"
+    },
+    {
+      "name": "bronze",
+      "file": "bronze.webp",
+      "role": "ornament",
+      "width": 98,
+      "height": 92,
+      "sha256": "df9f77222fd309cccf49e5518000ae7cec7ce06b7f941cb2828dda09924ee86d"
+    },
+    {
+      "name": "engraving",
+      "file": "engraving.webp",
+      "role": "illustration",
+      "width": 234,
+      "height": 260,
+      "sha256": "6ba91757cf99120832415d2fe0b3e7756dc4528e7c934f0efb2473991018720e"
+    },
+    {
+      "name": "icon-map",
+      "file": "icon-map.webp",
+      "role": "icon",
+      "width": 64,
+      "height": 46,
+      "sha256": "75754275f10a7cc0d66fd66d96a32be3775bc642689ed0a7002986d4e7d75a6f"
+    },
+    {
+      "name": "icon-hierarchy",
+      "file": "icon-hierarchy.webp",
+      "role": "icon",
+      "width": 61,
+      "height": 64,
+      "sha256": "72fad41a0c1465b569a549166e0d5767b63bffa04a6e807c44c9cb2b58de7242"
+    },
+    {
+      "name": "icon-system",
+      "file": "icon-system.webp",
+      "role": "icon",
+      "width": 64,
+      "height": 42,
+      "sha256": "5314fed1d90b4a289a90cceb2ffe87e5a875a102f586f64c4dda2deb3be3ff4f"
+    },
+    {
+      "name": "icon-build",
+      "file": "icon-build.webp",
+      "role": "icon",
+      "width": 64,
+      "height": 62,
+      "sha256": "d7144a8cf813fc37fc2a14beb3d0e57ff1caae930dffadf71c9ebc10cbb2c548"
+    },
+    {
+      "name": "icon-agents",
+      "file": "icon-agents.webp",
+      "role": "icon",
+      "width": 59,
+      "height": 64,
+      "sha256": "7a18b8d7d69514d589bfa2432e77a210ccaa0755db6f14ee999ef9f1e4c0fb1c"
+    },
+    {
+      "name": "icon-history",
+      "file": "icon-history.webp",
+      "role": "icon",
+      "width": 64,
+      "height": 61,
+      "sha256": "8e9770b710a7784594188c083773763f7334775454076091dcb71857134b3acb"
+    },
+    {
+      "name": "icon-settings",
+      "file": "icon-settings.webp",
+      "role": "icon",
+      "width": 62,
+      "height": 64,
+      "sha256": "c3833b3d664e2b7c3705f65e7b349b4598b624e3c1da3876b7b15f2a6d262ad0"
+    },
+    {
+      "name": "icon-book",
+      "file": "icon-book.webp",
+      "role": "icon",
+      "width": 80,
+      "height": 78,
+      "sha256": "b56580d3db3554fdc690da97fe16686ebbd52fa33f60d79d64c8e3cdf817e25e"
+    },
+    {
+      "name": "roll-end",
+      "file": "roll-end.webp",
+      "role": "ornament",
+      "width": 45,
+      "height": 186,
+      "sha256": "c544b9ecfb006783a46a91531a6e6124398690ed743f06e23239b1442cd6521a"
+    },
+    {
+      "name": "map-terrain",
+      "file": "map-terrain.webp",
+      "role": "atlas",
+      "width": 780,
+      "height": 720,
+      "sha256": "8e234239013f2074f3506c0420d0674ff14ea15032dfa1a92611e70e3703b013"
+    },
+    {
+      "name": "map-hermes",
+      "file": "map-hermes.webp",
+      "role": "building",
+      "width": 202,
+      "height": 252,
+      "sha256": "ccf5dd8ef0a0d8d1e6b6f872f1fd9854b090630eecbf786e8ef5fa8d892cb758"
+    },
+    {
+      "name": "map-archive",
+      "file": "map-archive.webp",
+      "role": "building",
+      "width": 216,
+      "height": 190,
+      "sha256": "3a838648253724c740c7dbacc058c2f23e9e0d49f75f69c10a3c8536be8e6ed6"
+    },
+    {
+      "name": "map-models",
+      "file": "map-models.webp",
+      "role": "building",
+      "width": 224,
+      "height": 224,
+      "sha256": "2da5bbcdd737782a8dec44f4395689c1e20acf6ba16b62861e203c42bb9966ec"
+    },
+    {
+      "name": "map-drafts",
+      "file": "map-drafts.webp",
+      "role": "building",
+      "width": 207,
+      "height": 229,
+      "sha256": "914c5c771e47381e50d8f7786960dd7a89b7fd985a3a8881272f416c9087833a"
+    },
+    {
+      "name": "map-telegram",
+      "file": "map-telegram.webp",
+      "role": "building",
+      "width": 132,
+      "height": 246,
+      "sha256": "2ff117cb67f4961cb058f2d5461365565b18d43ab28d340b1d4f76048df1c5f5"
+    },
+    {
+      "name": "map-feed",
+      "file": "map-feed.webp",
+      "role": "building",
+      "width": 243,
+      "height": 197,
+      "sha256": "3d7f2f03ef9ed7e753d188634bdbd6e79dc2caaf7a1a740ea28ae12d36e0caed"
+    }
+  ],
+  "sources": {
+    "book.png": "08ff4796b33e7302c3b16cdbaa5c3151bdeeacbc19908f74abe2b84a7a392ce8",
+    "map.png": "0a0b0486fb03c0b6071fe8384cb5dcd07dc05b17a7728f65c2fd47939c2d0ded"
+  },
+  "originalTerrain": "476e33c075000bf36e5d9dc978c28b9ee2015e00ac8f1af3bef2c1f34b31f57a"
+}

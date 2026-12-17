@@ -1,0 +1,593 @@
+{
+  "parameters": {
+    "viewport": "1200x760",
+    "device_scale": 1,
+    "scenario": "workbench-demo-v1",
+    "model": null,
+    "renderer": "canvas2d",
+    "render_version": "p0-1"
+  },
+  "skills": [
+    {
+      "id": "p0-research",
+      "title": "Атрибуция визуальных референсов",
+      "url": "https://www.metmuseum.org/policies/image-resources",
+      "version": "P0 / 1",
+      "description": "Сопоставить каталог источника, права и характер формы. Перенести принцип в самостоятельный эскиз.",
+      "license": "Public Domain для материалов досок",
+      "install": "Локальный протокол P0, установка не требуется.",
+      "dependencies": "Браузер и сетевой доступ к первоисточникам на этапе исследования.",
+      "limitations": "Право проверяется для каждого объекта. Ключей и стороннего кода нет."
+    },
+    {
+      "id": "p0-frontend",
+      "title": "Anthropic frontend-design",
+      "url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design",
+      "version": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "description": "Связать типографику, композицию HUD и форму интерактивного объекта с художественной задачей.",
+      "license": "Apache-2.0",
+      "install": "Открыть SKILL.md по зафиксированной ссылке. В P0 применены рекомендации вручную.",
+      "dependencies": "HTML/CSS, стандартные системные шрифты. API и ключей нет.",
+      "limitations": "Текстовый навык для браузерного интерфейса. В каталоге нет исполнительных скриптов."
+    },
+    {
+      "id": "p0-art",
+      "title": "Anthropic algorithmic-art",
+      "url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/algorithmic-art",
+      "version": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "description": "Описать визуальный алгоритм и сохранить seed, конфигурацию и управляемый просмотр.",
+      "license": "Apache-2.0",
+      "install": "Открыть SKILL.md и шаблоны зафиксированной версии. Установка в репозиторий не требуется.",
+      "dependencies": "В P0 применён Canvas 2D. Оригинальный рецепт предполагает p5.js.",
+      "limitations": "Адаптированы принципы seed и параметров. Внешний p5.js и шаблонные скрипты не исполнялись. Ключей нет."
+    },
+    {
+      "id": "p0-retro",
+      "title": "Workbench retro game",
+      "url": ".agents/skills/workbench-retro-game/SKILL.md",
+      "version": "185d4bb51b182a421743a144563158d50ef4c696",
+      "description": "Ортографическая сетка, одна камера для рендера и выбора, стабильные опорные точки, настоящее управление.",
+      "license": "Репозиторий Workbench",
+      "install": "Локальный навык уже присутствует в проекте.",
+      "dependencies": "Canvas 2D и Pointer Events. API и ключей нет.",
+      "limitations": "P0 использует игровой подход навыка. Существующая графика и маршруты «Черти» не импортированы."
+    },
+    {
+      "id": "p0-browser",
+      "title": "Anthropic webapp-testing",
+      "url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/webapp-testing",
+      "version": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "description": "Пройти сценарии в Chromium и зафиксировать повторяемые снимки, ошибки и события курсора.",
+      "license": "Apache-2.0",
+      "install": "Локальные Python Playwright и Chromium уже установлены. Запуск python src/capture.py.",
+      "dependencies": "Python Playwright и Chromium, только для проверок. Ключей нет.",
+      "limitations": "Применён рецепт прямой проверки статических документов. Сторонние helper-скрипты не запускались."
+    }
+  ],
+  "references": [
+    {
+      "id": "p0-a-reference",
+      "title": "Готический пинакль с шестигранным сечением",
+      "url": "https://www.metmuseum.org/art/collection/search/336168",
+      "description": "Разновысотные пинакли и тонкие рёбра собирают силуэт вокруг одной вертикали.",
+      "tags": [
+        "готика",
+        "силуэт",
+        "каменная кладка"
+      ],
+      "credit": "Венцель из Оломоуца · The Met · Public Domain",
+      "license": "Public Domain",
+      "artifact_id": "p0-a-reference"
+    },
+    {
+      "id": "p0-b-reference",
+      "title": "Kīlauea · Lava Channels (Fissure 8)",
+      "url": "https://www.usgs.gov/media/images/kilauea-volcano-lava-channels-fissure-8",
+      "description": "Залитая светом расселина разделяет тёмные поля и показывает крупный масштаб территории.",
+      "tags": [
+        "лава",
+        "геометрия",
+        "рельеф"
+      ],
+      "credit": "Hawaiian Volcano Observatory / USGS · Public Domain",
+      "license": "Public Domain",
+      "artifact_id": "p0-b-reference"
+    },
+    {
+      "id": "p0-c-reference",
+      "title": "Belles Heures · Фолио 30r",
+      "url": "https://www.metmuseum.org/art/collection/search/470306",
+      "description": "Цвет рукописной рамки подчиняет мелкие детали центральной миниатюре и подчёркивает иерархию.",
+      "tags": [
+        "фолиант",
+        "миниатюра",
+        "позолота"
+      ],
+      "credit": "Братья Лимбурги · The Met · Public Domain",
+      "license": "Public Domain",
+      "artifact_id": "p0-c-reference"
+    },
+    {
+      "id": "p0-d-reference",
+      "title": "Электрическая схема телеграфа",
+      "url": "https://commons.wikimedia.org/wiki/File:PSM_V09_D095_Electrical_layout_of_telegraph_equipment.jpg",
+      "description": "Однозначные соединения и клеммы читаются раньше деталей корпуса прибора.",
+      "tags": [
+        "реле",
+        "трассы",
+        "инженерная графика"
+      ],
+      "credit": "Popular Science Monthly, 1876 · Public Domain Mark",
+      "license": "Public Domain",
+      "artifact_id": "p0-d-reference"
+    }
+  ],
+  "variants": [
+    {
+      "id": "p0-a",
+      "label": "A",
+      "title": "Ashen Citadel",
+      "seed": 120,
+      "description": "Плотный угольный город с узкими дворами и крепостью-собором. Каменный свиток в центре нижнего края.",
+      "skill_ids": [
+        "p0-research",
+        "p0-frontend",
+        "p0-retro",
+        "p0-browser"
+      ],
+      "scores": {
+        "style": 4,
+        "retro": 5,
+        "readability": 4,
+        "semantics": 4,
+        "interaction": 4,
+        "mobile": 4,
+        "feasibility": 4,
+        "performance": 4
+      },
+      "score_notes": {
+        "style": "Вертикальная иерархия крепости, общий готический язык узнаваем.",
+        "retro": "Жёсткая изометрия и ступенчатые теневые грани напоминают ретро-стратегии.",
+        "readability": "Шпили хорошо различимы, мелкий каменный фон конкурирует с метками.",
+        "semantics": "Hermes самый высокий, назначение периферии раскрывает свиток.",
+        "interaction": "Выбор здания, меню и панорамирование согласованы.",
+        "mobile": "Раскрытие большим касанием работает, мелким шпилям нужны метки.",
+        "feasibility": "Строительные примитивы и Canvas пригодны для следующей итерации.",
+        "performance": "Полотно кэшируется, плотная кладка увеличивает работу при смене seed."
+      },
+      "reference_ids": [
+        "p0-a-reference"
+      ],
+      "palette": [
+        "#0c0a08",
+        "#332d2b",
+        "#845a46",
+        "#ad8d65",
+        "#ecb56a"
+      ],
+      "principles": [
+        "Башни вырастают от центрального нефа к уровню квартала.",
+        "Тёплый свет занимает площадь окна, а статус подписан у основания здания.",
+        "Свиток сохраняет карту видимой и открывает подробности у нижней кромки."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-a-preview",
+          "title": "Интерактивная карта",
+          "type": "preview",
+          "path": "a.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-retro",
+          "provenance": ""
+        },
+        {
+          "id": "p0-a-screenshot",
+          "title": "Карта · Chromium 1200 × 760",
+          "type": "screenshot",
+          "path": "a.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-a-moodboard",
+          "title": "Мудборд и палитра",
+          "type": "moodboard",
+          "path": "a-board.png",
+          "license": "Оригинальная композиция с референсом Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "Венцель из Оломоуца · The Met · Public Domain"
+        },
+        {
+          "id": "p0-a-details",
+          "title": "Метод, атрибуция, критерии",
+          "type": "details",
+          "path": "a-notes.md",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-research",
+          "provenance": ""
+        },
+        {
+          "id": "p0-a-component",
+          "title": "Свиток · интерактивный компонент",
+          "type": "component",
+          "path": "a-component.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-frontend",
+          "provenance": ""
+        },
+        {
+          "id": "p0-a-scroll",
+          "title": "Карта с раскрытым свитком · Chromium",
+          "type": "screenshot",
+          "path": "a-scroll.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-a-reference",
+          "title": "Готический пинакль с шестигранным сечением",
+          "type": "image",
+          "path": "a-reference.jpg",
+          "license": "Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "https://www.metmuseum.org/art/collection/search/336168"
+        }
+      ],
+      "cost": 0
+    },
+    {
+      "id": "p0-b",
+      "label": "B",
+      "title": "Obsidian Dominion",
+      "seed": 120,
+      "description": "Открытое вулканическое плато с широким лавовым разломом, террасами и обелисками. Свиток в нижнем левом углу.",
+      "skill_ids": [
+        "p0-research",
+        "p0-art",
+        "p0-retro",
+        "p0-browser"
+      ],
+      "scores": {
+        "style": 4,
+        "retro": 4,
+        "readability": 5,
+        "semantics": 4,
+        "interaction": 4,
+        "mobile": 4,
+        "feasibility": 4,
+        "performance": 4
+      },
+      "score_notes": {
+        "style": "Узнаваемая композиция разлома, контуры простых монолитов.",
+        "retro": "Ступенчатый рельеф передаёт ретро, HUD более лаконичен.",
+        "readability": "Обелиски и широкие поля складываются в читаемый план.",
+        "semantics": "Размер отличает ядро, форма различает модули.",
+        "interaction": "Узлы удобно выбирать, пересечения с лавой ждут проверки P1.",
+        "mobile": "Боковой свиток на телефоне занимает нижнюю кромку.",
+        "feasibility": "Детерминированные высоты есть, правила проходимости — задача P1.",
+        "performance": "Просмотр не перерисовывает геометрию при каждом движении камеры."
+      },
+      "reference_ids": [
+        "p0-b-reference"
+      ],
+      "palette": [
+        "#110c0a",
+        "#303038",
+        "#80777a",
+        "#ba9886",
+        "#ffd08c"
+      ],
+      "principles": [
+        "Основной объём Hermes — ступенчатая массивная терраса.",
+        "Резаный вулканический камень выделяет дозор и печи.",
+        "Плашка прижата к углу, чтобы оставить разлом и геометрию в центре."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-b-preview",
+          "title": "Интерактивная карта",
+          "type": "preview",
+          "path": "b.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-art",
+          "provenance": ""
+        },
+        {
+          "id": "p0-b-screenshot",
+          "title": "Карта · Chromium 1200 × 760",
+          "type": "screenshot",
+          "path": "b.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-b-moodboard",
+          "title": "Мудборд и палитра",
+          "type": "moodboard",
+          "path": "b-board.png",
+          "license": "Оригинальная композиция с референсом Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "Hawaiian Volcano Observatory / USGS · Public Domain"
+        },
+        {
+          "id": "p0-b-details",
+          "title": "Метод, атрибуция, критерии",
+          "type": "details",
+          "path": "b-notes.md",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-research",
+          "provenance": ""
+        },
+        {
+          "id": "p0-b-component",
+          "title": "Свиток · интерактивный компонент",
+          "type": "component",
+          "path": "b-component.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-retro",
+          "provenance": ""
+        },
+        {
+          "id": "p0-b-scroll",
+          "title": "Карта с раскрытым свитком · Chromium",
+          "type": "screenshot",
+          "path": "b-scroll.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-b-reference",
+          "title": "Kīlauea · Lava Channels (Fissure 8)",
+          "type": "image",
+          "path": "b-reference.jpg",
+          "license": "Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "https://www.usgs.gov/media/images/kilauea-volcano-lava-channels-fissure-8"
+        }
+      ],
+      "cost": 0
+    },
+    {
+      "id": "p0-c",
+      "label": "C",
+      "title": "Manuscript of Hell",
+      "seed": 120,
+      "description": "Фолиант с очерченными золотом постройками, чернильными кольцами и сургучным свитком. Печать и подпись узла похожи на книжную миниатюру.",
+      "skill_ids": [
+        "p0-research",
+        "p0-frontend",
+        "p0-art",
+        "p0-browser"
+      ],
+      "scores": {
+        "style": 5,
+        "retro": 4,
+        "readability": 3,
+        "semantics": 4,
+        "interaction": 4,
+        "mobile": 4,
+        "feasibility": 3,
+        "performance": 4
+      },
+      "score_notes": {
+        "style": "Книжная техника и изометрическая миниатюра дают самостоятельный облик.",
+        "retro": "Миниатюра напоминает экран карты, стиль HUD ближе к рукописи.",
+        "readability": "Контрастный золотой контур местами повышает плотность изображения.",
+        "semantics": "Подписи и свиток показывают одни и те же реальные роли.",
+        "interaction": "Фокус, выбор и кнопка свитка доступны в карте и меню.",
+        "mobile": "Свиток адаптируется, в узкой карте плотнее золотые линии.",
+        "feasibility": "Потребуется контролировать плотность визуальных украшений.",
+        "performance": "Подготовленные текстуры остаются кэшированными в Canvas."
+      },
+      "reference_ids": [
+        "p0-c-reference"
+      ],
+      "palette": [
+        "#230e16",
+        "#773b38",
+        "#9e5040",
+        "#edc284",
+        "#ffd98e"
+      ],
+      "principles": [
+        "На развороте выделены шов, сгибы листов, позолоченные поля и роза ветров.",
+        "Гравированный штрих и растительные росчерки очерчивают границу миниатюры.",
+        "Сургучная печать связывает выбор здания и раскрытый свиток."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-c-preview",
+          "title": "Интерактивная карта",
+          "type": "preview",
+          "path": "c.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-art",
+          "provenance": ""
+        },
+        {
+          "id": "p0-c-screenshot",
+          "title": "Карта · Chromium 1200 × 760",
+          "type": "screenshot",
+          "path": "c.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-c-moodboard",
+          "title": "Мудборд и палитра",
+          "type": "moodboard",
+          "path": "c-board.png",
+          "license": "Оригинальная композиция с референсом Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "Братья Лимбурги · The Met · Public Domain"
+        },
+        {
+          "id": "p0-c-details",
+          "title": "Метод, атрибуция, критерии",
+          "type": "details",
+          "path": "c-notes.md",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-research",
+          "provenance": ""
+        },
+        {
+          "id": "p0-c-component",
+          "title": "Свиток · интерактивный компонент",
+          "type": "component",
+          "path": "c-component.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-frontend",
+          "provenance": ""
+        },
+        {
+          "id": "p0-c-scroll",
+          "title": "Карта с раскрытым свитком · Chromium",
+          "type": "screenshot",
+          "path": "c-scroll.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-c-reference",
+          "title": "Belles Heures · Фолио 30r",
+          "type": "image",
+          "path": "c-reference.jpg",
+          "license": "Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "https://www.metmuseum.org/art/collection/search/470306"
+        }
+      ],
+      "cost": 0
+    },
+    {
+      "id": "p0-d",
+      "label": "D",
+      "title": "Cinder Network",
+      "seed": 120,
+      "description": "Изометрический технический атлас с медными трассами, релейными башнями и прямоугольным инспектором. Видны маршруты демо-событий.",
+      "skill_ids": [
+        "p0-research",
+        "p0-retro",
+        "p0-frontend",
+        "p0-art",
+        "p0-browser"
+      ],
+      "scores": {
+        "style": 5,
+        "retro": 3,
+        "readability": 5,
+        "semantics": 5,
+        "interaction": 4,
+        "mobile": 4,
+        "feasibility": 4,
+        "performance": 5
+      },
+      "score_notes": {
+        "style": "Релейная архитектура делает карту узнаваемым чертежом.",
+        "retro": "Схемотехника снижает ощущение типичной готической RPG.",
+        "readability": "Проводники и клеммы помогают различать нагрузки и адресатов.",
+        "semantics": "Направление движения совпадает с направлением тестового обмена.",
+        "interaction": "Карта и свиток доступны клавишами, касанием и мышью.",
+        "mobile": "На телефоне карта получает весь экран и нижний свиток.",
+        "feasibility": "Телеметрия в P6 потребует отдельного нормализатора событий.",
+        "performance": "Трассы кэшируются, в движении перерисовывается только слой события."
+      },
+      "reference_ids": [
+        "p0-d-reference"
+      ],
+      "palette": [
+        "#100c11",
+        "#47343e",
+        "#765253",
+        "#ce8e75",
+        "#eab275"
+      ],
+      "principles": [
+        "Контур трассы виден и в покое, движущийся агент появляется при воспроизведении события.",
+        "Кольцевые реле отличаются от шкафов архива и арки кузницы.",
+        "Инспектор выделяет текстовый статус и код узла."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-d-preview",
+          "title": "Интерактивная карта",
+          "type": "preview",
+          "path": "d.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-art",
+          "provenance": ""
+        },
+        {
+          "id": "p0-d-screenshot",
+          "title": "Карта · Chromium 1200 × 760",
+          "type": "screenshot",
+          "path": "d.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-d-moodboard",
+          "title": "Мудборд и палитра",
+          "type": "moodboard",
+          "path": "d-board.png",
+          "license": "Оригинальная композиция с референсом Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "Popular Science Monthly, 1876 · Public Domain Mark"
+        },
+        {
+          "id": "p0-d-details",
+          "title": "Метод, атрибуция, критерии",
+          "type": "details",
+          "path": "d-notes.md",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-research",
+          "provenance": ""
+        },
+        {
+          "id": "p0-d-component",
+          "title": "Свиток · интерактивный компонент",
+          "type": "component",
+          "path": "d-component.html",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-frontend",
+          "provenance": ""
+        },
+        {
+          "id": "p0-d-scroll",
+          "title": "Карта с раскрытым свитком · Chromium",
+          "type": "screenshot",
+          "path": "d-scroll.png",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-browser",
+          "provenance": ""
+        },
+        {
+          "id": "p0-d-reference",
+          "title": "Электрическая схема телеграфа",
+          "type": "image",
+          "path": "d-reference.jpg",
+          "license": "Public Domain",
+          "step_skill_id": "p0-research",
+          "provenance": "https://commons.wikimedia.org/wiki/File:PSM_V09_D095_Electrical_layout_of_telegraph_equipment.jpg"
+        },
+        {
+          "id": "p0-d-map-source",
+          "title": "Исходник проекции и управления",
+          "type": "source",
+          "path": "src/preview.js",
+          "filename": "preview.js",
+          "license": "Оригинальный материал Workbench",
+          "step_skill_id": "p0-retro"
+        }
+      ],
+      "cost": 0
+    }
+  ]
+}

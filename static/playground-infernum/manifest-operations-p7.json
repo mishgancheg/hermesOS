@@ -1,0 +1,90 @@
+{
+  "stage_id": "p7",
+  "parameters": {
+    "scenario": "citadel-operations",
+    "seed": 120,
+    "review_stage": "P7"
+  },
+  "skills": [
+    {
+      "id": "p7-citadel-operations",
+      "title": "INFERNUM · Проверка и подготовка",
+      "description": "Проверенные главы P4–P6, повторное открытие карты, сохранение состояния и сценарий локального отката.",
+      "version": "1",
+      "url": "operations-notes.md",
+      "license": "Оригинальная реализация Workbench",
+      "install": "Сборка скриптом build_citadel.py --operations.",
+      "dependencies": "Canvas 2D, Книга цитадели и локальный Workbench."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p7-citadel-release-candidate",
+      "title": "INFERNUM · Кандидат к локальному внедрению",
+      "label": "Проверка и подготовка",
+      "description": "Проверенные главы P4–P6, повторное открытие карты, сохранение состояния и сценарий локального отката.",
+      "actor": "codex",
+      "version": 1,
+      "parent_variant_id": "p6-citadel-observation",
+      "skill_ids": [
+        "p7-citadel-operations",
+        "p0-browser",
+        "p0-retro"
+      ],
+      "input_ids": [
+        "p3-citadel-preview"
+      ],
+      "artifacts": [
+        {
+          "id": "p7-operations-preview",
+          "title": "Проверка и подготовка · Живой прототип",
+          "type": "preview",
+          "path": "citadel-operations.html",
+          "step_skill_id": "p7-citadel-operations",
+          "preview_profile": "infernum-operations",
+          "provenance": "src/build_citadel.py --operations",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1."
+        },
+        {
+          "id": "p7-operations-mobile",
+          "title": "Адаптивное представление",
+          "type": "screenshot",
+          "path": "operations-mobile.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p7-operations-notes",
+          "title": "Управление и проверка",
+          "type": "details",
+          "path": "operations-notes.md",
+          "step_skill_id": "p7-citadel-operations"
+        },
+        {
+          "id": "p7-operations-guide",
+          "title": "Руководство владельца INFERNUM",
+          "type": "docs",
+          "path": "infernum-owner-guide.html",
+          "step_skill_id": "p7-citadel-operations",
+          "provenance": "Иллюстрированное руководство · Chromium"
+        },
+        {
+          "id": "p7-operations-references",
+          "title": "Будущие сцены · Агенты, граница города и журнал",
+          "type": "image",
+          "path": "src/operations-art/references.webp",
+          "step_skill_id": "p7-citadel-operations",
+          "provenance": "Оригинальная графика ImageGen"
+        },
+        {
+          "id": "p7-operations-portal",
+          "title": "Растровый портал Интернет",
+          "type": "image",
+          "path": "src/operations-art/internet.webp",
+          "step_skill_id": "p7-citadel-operations",
+          "provenance": "Оригинальная графика ImageGen"
+        }
+      ]
+    }
+  ]
+}

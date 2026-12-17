@@ -1,0 +1,72 @@
+{
+  "stage_id": "p3",
+  "parameters": {
+    "scenario": "citadel-book",
+    "map_art": ["classic", "renewed"],
+    "starting_visibility_radius": 14,
+    "construction": "sandbox",
+    "ui": "book-and-building-scroll"
+  },
+  "skills": [
+    {
+      "id": "p3-citadel-ui",
+      "title": "INFERNUM · Книга и свиток",
+      "url": "citadel-notes.md",
+      "version": "1",
+      "description": "Физический гримуар, адаптивное содержание, настройки и три состояния свитка сооружения.",
+      "license": "Оригинальная реализация Workbench. Press Start 2P — SIL OFL 1.1.",
+      "install": "Сборка скриптом build_citadel.py.",
+      "dependencies": "HTML dialog, Canvas 2D и существующий адаптивный движок."
+    },
+    {
+      "id": "p3-citadel-frontier",
+      "title": "INFERNUM · Видимость и размещение",
+      "url": "citadel-notes.md",
+      "version": "1",
+      "description": "Открытие клеток при установке модулей, проверка площадок и кэш чанков в Web Worker.",
+      "license": "Оригинальная реализация Workbench.",
+      "install": "Сборка скриптом build_citadel.py.",
+      "dependencies": "Terrain Lab, Web Worker и доверенный мост Playground."
+    },
+    {
+      "id": "p3-citadel-art",
+      "title": "INFERNUM · Растровые материалы P3",
+      "url": "citadel-book.png",
+      "version": "1",
+      "description": "Оригинальные растровые элементы Книги, свитка и второго оформления карты.",
+      "license": "Оригинальные материалы Workbench, созданные при помощи ImageGen.",
+      "install": "Сборка и проверка скриптом build_p3_art.py.",
+      "dependencies": "Python и Pillow при подготовке ассетов."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p3-citadel-book",
+      "parent_variant_id": "p0-terrain-lab",
+      "actor": "codex",
+      "version": 1,
+      "label": "Книга цитадели",
+      "title": "INFERNUM · Книга цитадели",
+      "seed": 120,
+      "description": "Живая карта с двумя оформлениями, готическая Книга настроек и контекстный свиток сооружения. Устанавливайте модули, чтобы открыть местность.",
+      "skill_ids": ["p3-citadel-ui", "p3-citadel-frontier", "p3-citadel-art", "p0-retro", "p0-browser"],
+      "reference_ids": [],
+      "input_ids": ["p0-terrain-lab-preview", "p0-a-districts-preview"],
+      "principles": ["Книга и свиток доступны в обоих Canvas", "Площадки и видимость проверяются на геометрии Terrain Lab", "Визуальная пересборка остаётся обратимой"],
+      "artifacts": [
+        {"id":"p3-citadel-preview","title":"Книга цитадели · Живой прототип","type":"preview","path":"citadel-book.html","preview_profile":"infernum-citadel","license":"Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.","provenance":"src/build_citadel.py","step_skill_id":"p3-citadel-ui"},
+        {"id":"p3-citadel-map","title":"Новая графика · Свиток S1","type":"screenshot","path":"citadel-map.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-classic","title":"Прежняя графика · Та же карта","type":"screenshot","path":"citadel-classic.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-scroll","title":"Свиток S2 · Связи Дозора","type":"screenshot","path":"citadel-scroll.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-details","title":"Свиток S3 · Контракты и сведения","type":"screenshot","path":"citadel-details.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-book-spread","title":"Главный разворот Книги","type":"screenshot","path":"citadel-book.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-generation","title":"Настройки · Генерация города","type":"screenshot","path":"citadel-generation.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-mobile-book","title":"Книга на телефоне","type":"screenshot","path":"citadel-mobile-book.png","provenance":"Chromium touch · seed 120 · 390×780","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-mobile-scroll","title":"Свиток на телефоне","type":"screenshot","path":"citadel-mobile-scroll.png","provenance":"Chromium touch · seed 120 · 390×780","step_skill_id":"p0-browser"},
+        {"id":"p3-citadel-placement","title":"Пробная установка модуля","type":"screenshot","path":"citadel-placement.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p3-citadel-frontier"},
+        {"id":"p3-citadel-revealed","title":"Открытая постройкой местность","type":"screenshot","path":"citadel-revealed.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p3-citadel-frontier"},
+        {"id":"p3-citadel-report","title":"Управление, ассеты и проверка","type":"details","path":"citadel-notes.md","step_skill_id":"p3-citadel-ui"}
+      ]
+    }
+  ]
+}

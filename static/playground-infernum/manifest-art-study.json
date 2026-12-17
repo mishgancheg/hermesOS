@@ -1,0 +1,21 @@
+{
+  "stage_id": "p2",
+  "variants": [
+    {
+      "id": "p2-infernum-art-study",
+      "title": "INFERNUM · Художественные материалы",
+      "label": "Атласы мира и Книги",
+      "actor": "codex",
+      "description": "Подборка существующих растров Terrain Lab и Книги цитадели. Атласы, опоры спрайтов, гравюра и происхождение материалов.",
+      "skill_ids": ["p0-terrain-lab-art", "p0-a-rework-raster"],
+      "input_ids": ["p0-terrain-lab-contact"],
+      "artifacts": [
+        {"id":"p2-infernum-art-contact","title":"Каталог биомов, лавы и декора","type":"screenshot","path":"terrain-contact.png","provenance":"Подборка Terrain Lab из оригинального атласа","step_skill_id":"p0-terrain-lab-art"},
+        {"id":"p2-infernum-art-terrain","title":"Исходное оформление мира · WebP","type":"image","path":"src/terrain-art/terrain-atlas.webp","license":"Оригинальные материалы Workbench, созданные при помощи ImageGen","step_skill_id":"p0-terrain-lab-art"},
+        {"id":"p2-infernum-art-renewed","title":"Новое оформление мира · WebP","type":"image","path":"src/p3-art/map-terrain.webp","license":"Оригинальные материалы Workbench","step_skill_id":"p0-terrain-lab-art"},
+        {"id":"p2-infernum-art-engraving","title":"Гравюра Книги цитадели","type":"image","path":"src/p3-art/engraving.webp","license":"Оригинальные материалы Workbench, созданные при помощи ImageGen","step_skill_id":"p0-a-rework-raster"},
+        {"id":"p2-infernum-art-provenance","title":"Происхождение, сборка и совместимость растра","type":"details","path":"src/p3-art/README.md","step_skill_id":"p0-a-rework-raster"}
+      ]
+    }
+  ]
+}

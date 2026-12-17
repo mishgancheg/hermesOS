@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INFERNUM · Генерация города</title>
+  <style>@@CSS@@</style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="map" role="region" aria-label="Изометрическая карта. Стрелки перемещают камеру, плюс и минус меняют масштаб."
+    tabindex="0"></div>
+  <div id="markers" aria-label="Сооружения"></div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <header class="crown">
+    <button id="menu-button" class="carved" aria-label="Меню" aria-expanded="false" aria-controls="menu">
+      <span class="menu-motif" aria-hidden="true"></span>
+    </button>
+    <div class="crown-title"><h1>INFERNUM</h1><p id="map-title">Генерация города</p></div>
+    <p class="demo-label"><span aria-hidden="true"></span>Демо-сценарий</p>
+  </header>
+
+  <div id="scenarios" role="group" aria-label="Начальное состояние">
+    <button type="button" class="carved" id="scenario-ordered" aria-pressed="false">Упорядоченный</button>
+    <button type="button" class="carved" id="scenario-overloaded" aria-pressed="false">Перегруженный</button>
+  </div>
+
+  <nav id="menu" class="parchment" aria-label="Меню" hidden>
+    <h2>Свитки цитадели</h2>
+    <div class="menu-actions">
+      <button id="generation-settings" class="carved" type="button"><span aria-hidden="true">⌘</span> Генерация города</button>
+      <button id="reset-layout" class="carved" type="button"><span aria-hidden="true">↻</span> Перезапустить сценарий</button>
+      <button id="undo-layout" class="carved" type="button"><span aria-hidden="true">↶</span> Вернуть прошлую раскладку</button>
+    </div>
+  </nav>
+
+  <aside id="offer" class="parchment notice" aria-label="Предложение пересборки" hidden>
+    <h2>Город стал менее упорядоченным</h2>
+    <p>Пересобрать расположение сооружений и соединений?</p>
+    <div class="actions">
+      <button id="offer-preview" class="carved" type="button">Предпросмотр</button>
+      <button id="offer-rebuild" class="carved" type="button">Пересобрать</button>
+      <button id="offer-later" class="carved" type="button">Позже</button>
+    </div>
+  </aside>
+
+  <aside id="layout-preview" class="parchment notice" aria-label="Предпросмотр пересборки" hidden>
+    <h2>Предпросмотр города</h2>
+    <p id="preview-result"></p>
+    <div class="actions" role="group" aria-label="Сравнить раскладки">
+      <button id="preview-before" class="carved" type="button" aria-pressed="false">До</button>
+      <button id="preview-after" class="carved" type="button" aria-pressed="false">После</button>
+    </div>
+    <div class="actions">
+      <button id="preview-apply" class="carved" type="button">Применить</button>
+      <button id="preview-cancel" class="carved" type="button">Отмена</button>
+    </div>
+  </aside>
+
+  <div id="job" class="parchment notice" hidden>
+    <p id="job-status" role="status"></p>
+    <button id="cancel-job" class="carved" type="button">Отменить расчёт</button>
+    <button id="retry-load" class="carved" type="button" hidden>Повторить загрузку</button>
+  </div>
+  <output id="message" aria-live="polite"></output>
+
+  <dialog id="settings" class="parchment" aria-labelledby="settings-title">
+    <header class="heading">
+      <h2 id="settings-title">Генерация города</h2>
+      <button type="button" id="close-settings" class="carved" aria-label="Закрыть настройки">×</button>
+    </header>
+    <p id="generator-name"></p>
+    <dl id="quality-summary">
+      <div><dt>Дефекты Q</dt><dd id="metrics-q">—</dd></div>
+      <div><dt>Беспорядок D</dt><dd id="metrics-d">—</dd></div>
+      <div><dt>Контрольная раскладка</dt><dd id="metrics-proof">—</dd></div>
+      <div><dt>Seed</dt><dd id="metrics-seed">—</dd></div>
+    </dl>
+    <div id="threshold-form">
+      <label for="threshold">Порог предложения</label>
+      <div class="actions">
+        <input type="number" id="threshold" min="0" step="any" required inputmode="decimal">
+        <button id="save-threshold" type="button" class="carved">Сохранить</button>
+      </div>
+      <output id="threshold-status" role="status"></output>
+    </div>
+    <details>
+      <summary>Геометрия и метрики</summary>
+      <dl id="metrics-detail"></dl>
+    </details>
+    <button id="settings-preview" type="button" class="carved">Предпросмотр пересборки</button>
+  </dialog>
+
+  <footer class="hud-footer">
+    <section class="relay parchment" aria-label="Демонстрационные потоки">
+      <div class="key"><span class="req">Запрос</span><span class="res">Ответ</span><span class="fault">Сбой</span></div>
+      <div class="scenarios">
+        <button type="button" data-activity="transfer" aria-pressed="true" class="carved">Передача</button>
+        <button type="button" data-activity="idle" aria-pressed="false" class="carved">Ожидание</button>
+        <button type="button" data-activity="fault" aria-pressed="false" class="carved">Сбой</button>
+      </div>
+      <output id="traffic" aria-live="polite"></output>
+    </section>
+
+    <section class="scroll parchment" aria-label="Свиток выбранного объекта">
+      <button id="handle" aria-expanded="false" aria-controls="details">
+        <span class="sigil" id="sigil" aria-hidden="true"></span>
+        <span class="name"><span id="kind"></span><strong id="name"></strong></span>
+        <span id="status"></span>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
+      <div id="details" hidden></div>
+    </section>
+
+    <div class="controls" aria-label="Камера">
+      <button id="zoom-in" class="carved" aria-label="Приблизить">+</button>
+      <button id="center" class="carved" aria-label="Центрировать">◎</button>
+      <button id="zoom-out" class="carved" aria-label="Отдалить">−</button>
+    </div>
+  </footer>
+
+  <script>const ADAPTIVE_ALGORITHM = @@MODE@@;
+@@ASSETS@@
+@@SOURCE@@</script>
+</body>
+</html>

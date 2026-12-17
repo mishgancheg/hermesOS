@@ -1,8 +1,13 @@
 name: hermes-workbench
-version: 0.2.0
-description: Owner-scoped Workbench news, chat summaries and DM routing.
+version: 0.4.0
+description: Owner-scoped Workbench news, chat summaries, Playground and DM routing.
 provides_tools:
   - workbench_rank_news
   - workbench_get_news
   - workbench_get_chats
   - workbench_status
+  - workbench_playground_context
+  - workbench_playground_submit
+  - workbench_playground_events
+  - workbench_playground_read
+  - workbench_playground_write

@@ -1,0 +1,71 @@
+{
+  "stage_id": "p1",
+  "parameters": {
+    "scenario": "terrain-lab",
+    "world_version": 1,
+    "procedural_seed_presets": [120, 73, 413],
+    "sectors": 3,
+    "sector_degrees": 120,
+    "chunk_size": "12×12",
+    "tile": "46×23",
+    "city_preview": "A · Clustered Graph Layout",
+    "modes": ["terrain", "city"]
+  },
+  "skills": [
+    {
+      "id": "p0-terrain-lab-engine",
+      "title": "INFERNUM · Генератор территорий",
+      "url": "terrain-notes.md",
+      "version": "1",
+      "description": "Непрерывные сектора биомов, высота, региональная гидрология и проверяемые строительные участки на общей сетке.",
+      "license": "Оригинальная реализация Workbench",
+      "install": "Сборка скриптом build_terrain.py.",
+      "dependencies": "Canvas 2D и изолированный Web Worker.",
+      "limitations": "Конечные региональные бассейны и демонстрационная графовая топология."
+    },
+    {
+      "id": "p0-terrain-lab-art",
+      "title": "INFERNUM · Атлас ландшафта",
+      "url": "terrain-contact.png",
+      "version": "1",
+      "description": "Оригинальные растровые материалы, природные объекты и анимационные ассеты лавы. Стыки, якоря, footprint и прозрачность проверяются при упаковке.",
+      "license": "Оригинальная графика Workbench. Атлас содержит ассеты, созданные ImageGen.",
+      "install": "Сборка скриптом build_terrain_art.py из локальных исходников.",
+      "dependencies": "Python и Pillow для сборки. Версионируемый WebP для работы карты."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p0-terrain-lab",
+      "parent_variant_id": "p0-a-districts",
+      "actor": "codex",
+      "label": "Terrain Lab",
+      "title": "INFERNUM · Terrain Lab",
+      "seed": 120,
+      "description": "Живая карта фиолетового леса, инфернальной степи и гор. Исследуйте ландшафт, откройте слои высот, биомов и стока или включите пробную застройку на том же рельефе.",
+      "skill_ids": ["p0-terrain-lab-engine", "p0-terrain-lab-art", "p0-a-rework-raster", "p0-retro", "p0-browser"],
+      "reference_ids": ["p0-a-reference"],
+      "input_ids": ["p0-adaptive-a-preview"],
+      "principles": ["Три радиальных биома с плавными переходами", "Региональные бассейны с реками, слияниями, озёрами и лавопадами", "Физика местности и пробный город используют одни мировые данные"],
+      "artifacts": [
+        {"id":"p0-terrain-lab-preview","title":"Terrain Lab · Исследовать мир","type":"preview","path":"terrain-lab.html","preview_profile":"infernum-terrain","license":"Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.","provenance":"src/build_terrain.py","step_skill_id":"p0-terrain-lab-engine"},
+        {"id":"p0-terrain-lab-overview","title":"Стартовый обзор трёх биомов","type":"screenshot","path":"terrain-overview.png","provenance":"Chromium · seed 120 · 1400×850","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-forest","title":"Фиолетовый лес","type":"screenshot","path":"terrain-forest.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-steppe","title":"Инфернальная степь","type":"screenshot","path":"terrain-steppe.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-mountain","title":"Горы и ущелье","type":"screenshot","path":"terrain-mountain.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-river","title":"Лавовая река","type":"screenshot","path":"terrain-river.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-lake","title":"Терминальное лавовое озеро","type":"screenshot","path":"terrain-lake.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-waterfall","title":"Лавопад в ущелье","type":"screenshot","path":"terrain-waterfall.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-transition","title":"Переход между биомами","type":"screenshot","path":"terrain-transition.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-city","title":"Застройка на новой равнине","type":"screenshot","path":"terrain-city.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-zoom","title":"Фрагмент поверхности в приближении","type":"screenshot","path":"terrain-zoom.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-buildability","title":"Инспектор строительных масок","type":"screenshot","path":"terrain-buildability.png","provenance":"Chromium · seed 120","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-mobile","title":"Обзор на телефоне","type":"screenshot","path":"terrain-mobile.png","provenance":"Chromium · seed 120 · 390×780","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-seed-73","title":"Другой мир · 73","type":"screenshot","path":"terrain-seed-73.png","provenance":"Chromium · seed 73","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-seed-413","title":"Другой мир · 413","type":"screenshot","path":"terrain-seed-413.png","provenance":"Chromium · seed 413","step_skill_id":"p0-browser"},
+        {"id":"p0-terrain-lab-contact","title":"Каталог реальных текстур и спрайтов","type":"image","path":"terrain-contact.png","license":"Оригинальная графика Workbench, созданная ImageGen","provenance":"src/build_terrain_art.py","step_skill_id":"p0-terrain-lab-art"},
+        {"id":"p0-terrain-lab-details","title":"Единый генератор · Формулы и измерения","type":"details","path":"terrain-notes.md","step_skill_id":"p0-terrain-lab-engine"}
+      ]
+    }
+  ]
+}

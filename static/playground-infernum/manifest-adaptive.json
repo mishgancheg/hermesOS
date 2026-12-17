@@ -1,0 +1,91 @@
+{
+  "stage_id": "p1",
+  "parameters": {
+    "scenario": "adaptive-city-demo-1",
+    "modes": ["ordered", "overloaded"],
+    "threshold_default": 5,
+    "projection": "orthographic-isometric-2:1",
+    "tile": "46x23",
+    "renderer": "canvas2d",
+    "render_version": "adaptive-1"
+  },
+  "skills": [
+    {
+      "id": "p0-adaptive-generator",
+      "title": "INFERNUM · Адаптивная генерация",
+      "url": "adaptive-notes.md",
+      "version": "1",
+      "description": "Три способа размещения служб, генерация чанков, общая трассировка и оценка беспорядка по геометрии.",
+      "license": "Оригинальные игровые материалы Workbench",
+      "install": "Локальная сборка скриптом build_adaptive.py.",
+      "dependencies": "Canvas 2D, Web Worker и оригинальные спрайты INFERNUM.",
+      "limitations": "Топология и трафик демонстрационные. Поиск раскладки эвристический."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p0-adaptive-a",
+      "parent_variant_id": "p0-a-districts",
+      "link_parent_review": true,
+      "actor": "codex",
+      "label": "Генератор A",
+      "title": "INFERNUM · Функциональные районы",
+      "seed": 120,
+      "description": "Связанные по функции службы группируются вокруг районных центров. В прототипе доступны упорядоченная и перегруженная раскладки с пересборкой и откатом.",
+      "parameters": {"algorithm": "Clustered Graph Layout"},
+      "skill_ids": ["p0-adaptive-generator", "p0-a-rework-raster", "p0-retro", "p0-browser"],
+      "reference_ids": ["p0-a-reference"],
+      "principles": ["Соседство по назначению и весам связей", "Размещение вокруг центров районов", "Рост территории вслед за ёмкостью и проходами"],
+      "artifacts": [
+        {"id":"p0-adaptive-a-preview","title":"Функциональные районы · Два сценария","type":"preview","path":"adaptive-a.html","preview_profile":"infernum-adaptive","license":"Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.","provenance":"src/build_adaptive.py","step_skill_id":"p0-retro"},
+        {"id":"p0-adaptive-a-ordered","title":"A · Упорядоченный","type":"screenshot","path":"adaptive-a-ordered.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-a-overloaded","title":"A · Перегруженный","type":"screenshot","path":"adaptive-a-overloaded.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-a-rebuilt","title":"A · После пересборки","type":"screenshot","path":"adaptive-a-rebuilt.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-a-details","title":"Метрики A/B/C и воспроизводимость","type":"details","path":"adaptive-notes.md","step_skill_id":"p0-adaptive-generator"}
+      ]
+    },
+    {
+      "id": "p0-adaptive-b",
+      "parent_variant_id": "p0-a-districts",
+      "link_parent_review": true,
+      "actor": "codex",
+      "label": "Генератор B",
+      "title": "INFERNUM · Компактная застройка",
+      "seed": 120,
+      "description": "Разновеликие здания размещаются на пригодных участках кварталов с зарезервированными проходами. Оба сценария используют тот же граф, что A и C.",
+      "parameters": {"algorithm": "Adaptive Parcel Packing"},
+      "skill_ids": ["p0-adaptive-generator", "p0-a-rework-raster", "p0-retro", "p0-browser"],
+      "reference_ids": ["p0-a-reference"],
+      "principles": ["Участки разных размеров", "Резервирование проходов по сетке", "Поиск компактных пригодных кварталов"],
+      "artifacts": [
+        {"id":"p0-adaptive-b-preview","title":"Компактная застройка · Два сценария","type":"preview","path":"adaptive-b.html","preview_profile":"infernum-adaptive","license":"Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.","provenance":"src/build_adaptive.py","step_skill_id":"p0-retro"},
+        {"id":"p0-adaptive-b-ordered","title":"B · Упорядоченный","type":"screenshot","path":"adaptive-b-ordered.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-b-overloaded","title":"B · Перегруженный","type":"screenshot","path":"adaptive-b-overloaded.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-b-rebuilt","title":"B · После пересборки","type":"screenshot","path":"adaptive-b-rebuilt.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-b-details","title":"Метрики A/B/C и воспроизводимость","type":"details","path":"adaptive-notes.md","step_skill_id":"p0-adaptive-generator"}
+      ]
+    },
+    {
+      "id": "p0-adaptive-c",
+      "parent_variant_id": "p0-a-districts",
+      "link_parent_review": true,
+      "actor": "codex",
+      "label": "Генератор C",
+      "title": "INFERNUM · Органический рост",
+      "seed": 120,
+      "description": "Город растёт вокруг замка по фронтиру застройки, огибая лаву и скалы. Вес связей притягивает службы друг к другу, а свободные проходы ограничивают сближение.",
+      "parameters": {"algorithm": "Organic Graph Growth"},
+      "skill_ids": ["p0-adaptive-generator", "p0-a-rework-raster", "p0-retro", "p0-browser"],
+      "reference_ids": ["p0-a-reference"],
+      "principles": ["Фронтир вокруг Hermes", "Локальное поле притяжения и отталкивания", "Подстройка застройки к рельефу"],
+      "artifacts": [
+        {"id":"p0-adaptive-c-preview","title":"Органический рост · Два сценария","type":"preview","path":"adaptive-c.html","preview_profile":"infernum-adaptive","license":"Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.","provenance":"src/build_adaptive.py","step_skill_id":"p0-retro"},
+        {"id":"p0-adaptive-c-ordered","title":"C · Упорядоченный","type":"screenshot","path":"adaptive-c-ordered.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-c-overloaded","title":"C · Перегруженный","type":"screenshot","path":"adaptive-c-overloaded.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-c-rebuilt","title":"C · После пересборки","type":"screenshot","path":"adaptive-c-rebuilt.png","provenance":"Chromium · seed 120 · 1200×760","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-c-mobile","title":"C · Настройки на телефоне","type":"screenshot","path":"adaptive-c-mobile.png","provenance":"Chromium · seed 120 · 390×780","step_skill_id":"p0-browser"},
+        {"id":"p0-adaptive-c-details","title":"Метрики A/B/C и воспроизводимость","type":"details","path":"adaptive-notes.md","step_skill_id":"p0-adaptive-generator"}
+      ]
+    }
+  ]
+}

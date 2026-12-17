@@ -1,0 +1,742 @@
+{
+  "version": 1,
+  "atlas": {
+    "width": 780,
+    "height": 720,
+    "sha256": "476e33c075000bf36e5d9dc978c28b9ee2015e00ac8f1af3bef2c1f34b31f57a"
+  },
+  "entries": [
+    {
+      "id": "steppe-1",
+      "label": "Пепельная земля",
+      "role": "material",
+      "biome": "steppe",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        2,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "steppe-2",
+      "label": "Пористый обсидиан",
+      "role": "material",
+      "biome": "steppe",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        132,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "steppe-3",
+      "label": "Треснувший базальт",
+      "role": "material",
+      "biome": "steppe",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        262,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "forest-1",
+      "label": "Грибная почва",
+      "role": "material",
+      "biome": "forest",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        392,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "forest-2",
+      "label": "Фиолетовый мицелий",
+      "role": "material",
+      "biome": "forest",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        522,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "forest-3",
+      "label": "Сплетённые корни",
+      "role": "material",
+      "biome": "forest",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        652,
+        2,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "mountain-1",
+      "label": "Сланцевые уступы",
+      "role": "material",
+      "biome": "mountain",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        2,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "mountain-2",
+      "label": "Стенка ущелья",
+      "role": "material",
+      "biome": "mountain",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        132,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "mountain-3",
+      "label": "Каменная осыпь",
+      "role": "material",
+      "biome": "mountain",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        262,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "lava-1",
+      "label": "Лавовое русло",
+      "role": "material",
+      "biome": "lava",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        392,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "lava-2",
+      "label": "Корка бассейна",
+      "role": "material",
+      "biome": "lava",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        522,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "lava-3",
+      "label": "Горячие трещины",
+      "role": "material",
+      "biome": "lava",
+      "anchor": [
+        48.0,
+        95
+      ],
+      "drawWidth": 46,
+      "height": 46.0,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        652,
+        146,
+        96,
+        96
+      ]
+    },
+    {
+      "id": "mushroom-canopy",
+      "label": "Лесной зонтик",
+      "role": "prop",
+      "biome": "forest",
+      "anchor": [
+        60.0,
+        117
+      ],
+      "drawWidth": 116,
+      "height": 114.067,
+      "footprint": [
+        2.1,
+        2.0
+      ],
+      "blocking": true,
+      "rect": [
+        2,
+        290,
+        120,
+        118
+      ]
+    },
+    {
+      "id": "mushroom-shelves",
+      "label": "Ярусный гриб",
+      "role": "prop",
+      "biome": "forest",
+      "anchor": [
+        60.0,
+        117
+      ],
+      "drawWidth": 99,
+      "height": 97.35,
+      "footprint": [
+        1.7,
+        1.6
+      ],
+      "blocking": true,
+      "rect": [
+        132,
+        290,
+        120,
+        118
+      ]
+    },
+    {
+      "id": "mushroom-colony",
+      "label": "Грибная колония",
+      "role": "prop",
+      "biome": "forest",
+      "anchor": [
+        57.5,
+        131
+      ],
+      "drawWidth": 64,
+      "height": 73.461,
+      "footprint": [
+        0.85,
+        0.85
+      ],
+      "blocking": false,
+      "rect": [
+        262,
+        290,
+        115,
+        132
+      ]
+    },
+    {
+      "id": "violet-crystal",
+      "label": "Фиолетовые кристаллы",
+      "role": "prop",
+      "biome": "forest",
+      "anchor": [
+        51.5,
+        131
+      ],
+      "drawWidth": 70,
+      "height": 89.709,
+      "footprint": [
+        1.05,
+        1.05
+      ],
+      "blocking": true,
+      "rect": [
+        392,
+        290,
+        103,
+        132
+      ]
+    },
+    {
+      "id": "monolith",
+      "label": "Пепельный монолит",
+      "role": "prop",
+      "biome": "steppe",
+      "anchor": [
+        57.0,
+        131
+      ],
+      "drawWidth": 81,
+      "height": 93.789,
+      "footprint": [
+        1.2,
+        1.05
+      ],
+      "blocking": true,
+      "rect": [
+        522,
+        290,
+        114,
+        132
+      ]
+    },
+    {
+      "id": "dead-tree",
+      "label": "Сухое дерево",
+      "role": "prop",
+      "biome": "steppe",
+      "anchor": [
+        60.0,
+        124
+      ],
+      "drawWidth": 100,
+      "height": 104.167,
+      "footprint": [
+        1.4,
+        1.35
+      ],
+      "blocking": true,
+      "rect": [
+        652,
+        290,
+        120,
+        125
+      ]
+    },
+    {
+      "id": "ruin",
+      "label": "Каменная руина",
+      "role": "prop",
+      "biome": "steppe",
+      "anchor": [
+        60.0,
+        100
+      ],
+      "drawWidth": 130,
+      "height": 109.417,
+      "footprint": [
+        2.15,
+        2
+      ],
+      "blocking": true,
+      "rect": [
+        2,
+        434,
+        120,
+        101
+      ]
+    },
+    {
+      "id": "cinder-grass",
+      "label": "Обугленная трава",
+      "role": "prop",
+      "biome": "steppe",
+      "anchor": [
+        60.0,
+        102
+      ],
+      "drawWidth": 49,
+      "height": 42.058,
+      "footprint": [
+        0.55,
+        0.5
+      ],
+      "blocking": false,
+      "rect": [
+        132,
+        434,
+        120,
+        103
+      ]
+    },
+    {
+      "id": "basalt-columns",
+      "label": "Базальтовые колонны",
+      "role": "prop",
+      "biome": "mountain",
+      "anchor": [
+        60.0,
+        130
+      ],
+      "drawWidth": 113,
+      "height": 123.358,
+      "footprint": [
+        1.7,
+        1.8
+      ],
+      "blocking": true,
+      "rect": [
+        262,
+        434,
+        120,
+        131
+      ]
+    },
+    {
+      "id": "scree",
+      "label": "Глыбы и осыпь",
+      "role": "prop",
+      "biome": "mountain",
+      "anchor": [
+        60.0,
+        72
+      ],
+      "drawWidth": 70,
+      "height": 42.583,
+      "footprint": [
+        0.9,
+        0.75
+      ],
+      "blocking": false,
+      "rect": [
+        392,
+        434,
+        120,
+        73
+      ]
+    },
+    {
+      "id": "cave-arch",
+      "label": "Арка ущелья",
+      "role": "prop",
+      "biome": "mountain",
+      "anchor": [
+        60.0,
+        109
+      ],
+      "drawWidth": 127,
+      "height": 116.417,
+      "footprint": [
+        2.3,
+        1.9
+      ],
+      "blocking": true,
+      "rect": [
+        522,
+        434,
+        120,
+        110
+      ]
+    },
+    {
+      "id": "dry-roots",
+      "label": "Сухие корни",
+      "role": "prop",
+      "biome": "forest",
+      "anchor": [
+        60.0,
+        112
+      ],
+      "drawWidth": 62,
+      "height": 58.383,
+      "footprint": [
+        0.85,
+        0.75
+      ],
+      "blocking": false,
+      "rect": [
+        652,
+        434,
+        120,
+        113
+      ]
+    },
+    {
+      "id": "bank-steppe",
+      "label": "Обсидиановый берег",
+      "role": "hydro",
+      "biome": "steppe",
+      "anchor": [
+        60.0,
+        26
+      ],
+      "drawWidth": 92,
+      "height": 20.7,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        2,
+        578,
+        120,
+        27
+      ]
+    },
+    {
+      "id": "bank-forest",
+      "label": "Обугленный мицелий",
+      "role": "hydro",
+      "biome": "forest",
+      "anchor": [
+        60.0,
+        49
+      ],
+      "drawWidth": 93,
+      "height": 38.75,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        132,
+        578,
+        120,
+        50
+      ]
+    },
+    {
+      "id": "bank-mountain",
+      "label": "Уступ лавового берега",
+      "role": "hydro",
+      "biome": "mountain",
+      "anchor": [
+        60.0,
+        54
+      ],
+      "drawWidth": 101,
+      "height": 46.292,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        262,
+        578,
+        120,
+        55
+      ]
+    },
+    {
+      "id": "fall-1",
+      "label": "Широкая струя лавопада",
+      "role": "hydro",
+      "biome": "lava",
+      "anchor": [
+        28.0,
+        131
+      ],
+      "drawWidth": 39,
+      "height": 91.929,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        392,
+        578,
+        56,
+        132
+      ]
+    },
+    {
+      "id": "fall-2",
+      "label": "Импульс и брызги",
+      "role": "hydro",
+      "biome": "lava",
+      "anchor": [
+        23.5,
+        131
+      ],
+      "drawWidth": 39,
+      "height": 109.532,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        522,
+        578,
+        47,
+        132
+      ]
+    },
+    {
+      "id": "lava-island",
+      "label": "Остров корки озера",
+      "role": "hydro",
+      "biome": "lava",
+      "anchor": [
+        60.0,
+        42
+      ],
+      "drawWidth": 85,
+      "height": 30.458,
+      "footprint": [
+        0,
+        0
+      ],
+      "blocking": false,
+      "rect": [
+        652,
+        578,
+        120,
+        43
+      ]
+    }
+  ],
+  "materials": {
+    "steppe": [
+      "steppe-1",
+      "steppe-2",
+      "steppe-3"
+    ],
+    "forest": [
+      "forest-1",
+      "forest-2",
+      "forest-3"
+    ],
+    "mountain": [
+      "mountain-1",
+      "mountain-2",
+      "mountain-3"
+    ],
+    "lava": [
+      "lava-1",
+      "lava-2",
+      "lava-3"
+    ],
+    "slope": [
+      "mountain-2",
+      "mountain-3"
+    ]
+  },
+  "animations": {
+    "lavapad": [
+      "fall-1",
+      "fall-2"
+    ],
+    "lavaMaterials": [
+      "lava-1",
+      "lava-2",
+      "lava-3"
+    ]
+  },
+  "sourceChecksums": {
+    "hydro.png": "e4175fde6c5d67401b082053efed6217b2641eb5892cc86a12a14061913a0772",
+    "objects.png": "918141f578886e99c0f95c31d26e9e10d7643beef1d786310a534d23a48a2ea5",
+    "surfaces.png": "26d11a3af9d7f1fd1594199d29e5f4e151356f645889a05d84e696bfb7f66011"
+  }
+}

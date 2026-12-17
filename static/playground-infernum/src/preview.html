@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru" data-edition="@@EDITION@@">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INFERNUM · @@TITLE@@</title>
+  <style>@@STYLES@@</style>
+</head>
+<body>
+  <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="markers" aria-hidden="true"></canvas>
+  <div id="map" role="region" tabindex="0" aria-label="Изометрическая карта. Стрелки перемещают камеру, плюс и минус меняют масштаб."></div>
+  <div id="marks" aria-label="Узлы карты"></div>
+  <div class="frame" aria-hidden="true"></div>
+  <header class="mast">
+    <button id="open-menu" aria-label="Открыть меню карты" aria-expanded="false" aria-controls="menu"><span aria-hidden="true">☰</span></button>
+    <div><p class="brand">INFERNUM</p><h1>@@TITLE@@</h1></div>
+  </header>
+  <div class="edition"><span aria-hidden="true" class="lozenge"></span> P0 · ДЕМО-СЦЕНАРИЙ</div>
+  <nav id="menu" class="panel" aria-label="Меню карты" hidden>
+    <h2>Карта узлов</h2>
+    <div id="menu-nodes"></div>
+    <form id="seed-form"><label>Seed <input name="seed" id="seed" type="number" min="0" max="2147483647" required></label><button>Применить</button></form>
+  </nav>
+  <div class="terrain-name">@@TERRAIN@@</div>
+  <div class="camera" aria-label="Управление камерой">
+    <button id="zoom-in" aria-label="Приблизить">+</button>
+    <button id="reset-camera" aria-label="Центрировать карту">◎</button>
+    <button id="zoom-out" aria-label="Отдалить">−</button>
+  </div>
+  <section class="panel scroll" aria-label="Сведения о выбранном узле">
+    <button class="scroll-handle" id="toggle-details" aria-label="Развернуть свиток" aria-expanded="false" aria-controls="details">
+      <span class="seal" id="seal" aria-hidden="true"></span>
+      <span class="scroll-title">
+        <span class="node-code" id="code"></span><strong id="name"></strong>
+      </span>
+      <span class="node-state"><span class="state-light" aria-hidden="true" id="state-light"></span><span id="state"></span></span>
+      <span class="chevron" aria-hidden="true">⌃</span>
+    </button>
+    <div id="details" hidden>
+      <p id="description"></p>
+      <div class="node-detail"><span>Пробные экземпляры LLM</span><strong id="count"></strong></div>
+      <p class="detail-note" id="ranks"></p>
+      <p class="detail-note" id="connection"></p>
+      <button id="replay" type="button">Повторить событие сценария</button>
+    </div>
+  </section>
+  <p class="map-tip">Перетащите карту · Прокрутка или щипок для зума</p>
+  <div class="activity" id="activity" role="status" hidden></div>
+  <script>
+@@CONFIG@@
+@@SCRIPT@@
+  </script>
+</body>
+</html>

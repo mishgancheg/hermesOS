@@ -204,6 +204,7 @@ button, summary, select { cursor: pointer; }
 .tile-chats { --tile-accent: #b8ffcf; --icon-bg: #284840; }
 .tile-settings { --tile-accent: #ffe1ad; --icon-bg: #4a3e34; }
 .tile-console { --tile-accent: #b3e4ff; --icon-bg: #2a4355; }
+.tile-playground { --tile-accent: #ffcba4; --icon-bg: #50382e; }
 .tile-icon {
   display: grid;
   place-items: center;

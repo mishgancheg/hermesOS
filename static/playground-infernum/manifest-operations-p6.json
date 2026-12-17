@@ -1,0 +1,74 @@
+{
+  "stage_id": "p6",
+  "parameters": {
+    "scenario": "citadel-operations",
+    "seed": 120,
+    "review_stage": "P6"
+  },
+  "skills": [
+    {
+      "id": "p6-citadel-operations",
+      "title": "INFERNUM · Интеграция с Workbench",
+      "description": "Авторизованная проекция местных модулей, известных событий и агрегатов маршрутов Workbench.",
+      "version": "1",
+      "url": "operations-notes.md",
+      "license": "Оригинальная реализация Workbench",
+      "install": "Сборка скриптом build_citadel.py --operations.",
+      "dependencies": "Canvas 2D, Книга цитадели и локальный Workbench."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p6-citadel-observation",
+      "title": "INFERNUM · Наблюдения Workbench",
+      "label": "Интеграция с Workbench",
+      "description": "Авторизованная проекция местных модулей, известных событий и агрегатов маршрутов Workbench.",
+      "actor": "codex",
+      "version": 1,
+      "parent_variant_id": "p5-citadel-city",
+      "skill_ids": [
+        "p6-citadel-operations",
+        "p0-browser",
+        "p0-retro"
+      ],
+      "input_ids": [
+        "p3-citadel-preview"
+      ],
+      "artifacts": [
+        {
+          "id": "p6-operations-preview",
+          "title": "Интеграция с Workbench · Живой прототип",
+          "type": "preview",
+          "path": "citadel-operations.html",
+          "step_skill_id": "p6-citadel-operations",
+          "preview_profile": "infernum-operations",
+          "provenance": "src/build_citadel.py --operations",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1."
+        },
+        {
+          "id": "p6-operations-hierarchy",
+          "title": "Структура демонстрационных связей",
+          "type": "screenshot",
+          "path": "operations-hierarchy.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p6-operations-live",
+          "title": "Журнал системы · Локальные наблюдения Workbench",
+          "type": "screenshot",
+          "path": "operations-live.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p6-operations-notes",
+          "title": "Управление и проверка",
+          "type": "details",
+          "path": "operations-notes.md",
+          "step_skill_id": "p6-citadel-operations"
+        }
+      ]
+    }
+  ]
+}

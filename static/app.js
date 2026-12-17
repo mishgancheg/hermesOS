@@ -9,10 +9,11 @@ const requestedApp = query.get('app');
 const collection = query.get('collection') || 'main';
 let newsSets = [];
 const page = selected || selectedPost || requestedApp === 'preferences' ? 'news'
-  : ['news','chats','settings','console','devils'].includes(requestedApp) ? requestedApp : 'home';
+  : ['news','chats','settings','console','devils','playground'].includes(requestedApp) ? requestedApp : 'home';
 const apps = [
   ['news', 'Новости', 'Сборки каналов'],
   ['devils', 'Черти', 'Карта агентских узлов'],
+  ['playground', 'Playground', 'Проекты и эксперименты'],
   ['chats', 'Чаты', 'Темы из Telegram'],
   ['settings', 'Настройки', 'Модели и маршруты'],
   ['console', 'Консоль', 'Журналы процессов'],
@@ -32,7 +33,7 @@ function heading(title, description, action) {
 }
 
 function glyph(name) {
-  const text = {settings:'⚙', console:'›_', devils:'♜'}[name] || '';
+  const text = {settings:'⚙', console:'›_', devils:'♜', playground:'◈'}[name] || '';
   return el('span',{class:'glyph glyph-'+name,'aria-hidden':'true'},text);
 }
 
@@ -766,6 +767,14 @@ async function boot() {
       const {drawDevils}=await import('./devils.js');
       document.body.classList.add('game-mode');
       await drawDevils({main,api,el,notify,heading,nav:destinations()});
+    }
+    else if(page==='playground') {
+      const stylesheet = 'assets/playground.css';
+      if (!document.querySelector(`link[href="${stylesheet}"]`)) {
+        document.head.append(el('link',{rel:'stylesheet',href:stylesheet}));
+      }
+      const {drawPlayground}=await import('./playground.js');
+      await drawPlayground({root:main,api,notify});
     }
     else if(page==='settings') await modelSettings();
     else if(page==='console') await consolePage();

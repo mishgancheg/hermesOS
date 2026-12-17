@@ -5,22 +5,48 @@ import json
 import secrets
 import subprocess
 import sys
-from urllib.parse import urlsplit
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import quote, urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from . import access, chats, collections as news_sets, config, models, news_history, schedules, store
+from . import infernum_projection, playground_bridge, playground_runner
 
-app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(_app):
+    stop = asyncio.Event()
+    task = asyncio.create_task(playground_runner.consume(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await task
+
+
+class ShellAssets(StaticFiles):
+    def lookup_path(self, path):
+        if path.replace("\\", "/").split("/", 1)[0].casefold() == "playground-infernum":
+            return "", None
+        return super().lookup_path(path)
+
+
+app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
 static = Path(__file__).resolve().parents[1]/"static"
-app.mount("/assets",StaticFiles(directory=static),name="assets")
+app.mount("/assets",ShellAssets(directory=static),name="assets")
 COOKIE = "workbench_session"
+PREVIEW_CSP = (
+    "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
+    "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; "
+    "base-uri 'none'; form-action 'none'"
+)
 
 
 def access_key():
@@ -46,18 +72,30 @@ def require(request: Request):
         allowed = {f"{scheme}://{request.headers.get('host')}" for scheme in ("http","https")}
         if origin and origin not in allowed:
             raise HTTPException(403,"Неверный источник запроса")
+    request.state.workbench_authenticated = True
+
+
+def observe_endpoint(request, status):
+    if getattr(request.state, "workbench_authenticated", False):
+        template = getattr(request.scope.get("route"), "path", None)
+        infernum_projection.telemetry.observe(request.method, template, status)
 
 
 @app.middleware("http")
 async def headers(request: Request, call_next):
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        observe_endpoint(request, 500)
+        raise
+    observe_endpoint(request, response.status_code)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; "
-        "script-src 'self'; style-src 'self'; form-action 'self'"
-    )
+    response.headers.setdefault("Content-Security-Policy", (
+        "default-src 'self'; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; "
+        "base-uri 'none'; script-src 'self'; style-src 'self'; form-action 'self'"
+    ))
     return response
 
 
@@ -624,3 +662,79 @@ def devils_task_message(ident:int,data:DevilsMessage):
     except OSError as error:
         raise HTTPException(503,"Не удалось запустить Codex") from error
     return row
+
+
+@app.get("/api/playground", dependencies=[Depends(require)])
+def playground_state(project_id: str | None = Query(None, max_length=80)):
+    try:
+        return playground_runner.workspace().state(project_id)
+    except ValueError as error:
+        raise HTTPException(404, str(error)) from error
+
+
+@app.get("/api/infernum/projection", dependencies=[Depends(require)])
+def infernum_state():
+    return infernum_projection.snapshot()
+
+
+@app.get("/api/playground/events", dependencies=[Depends(require)])
+def playground_events(project_id: str | None = Query(None, max_length=80),
+                      after: int = Query(0, ge=0, le=playground_bridge.MAX_EVENT_ID), limit: int = Query(50, ge=1, le=100)):
+    try:
+        return playground_bridge.events({"project_id": project_id, "after": after, "limit": limit})
+    except ValueError as error:
+        raise HTTPException(404, str(error)) from error
+
+
+@app.get("/api/playground/artifacts/{ident}", dependencies=[Depends(require)])
+def playground_artifact(ident: str, download: bool = False):
+    try:
+        metadata, content = playground_runner.workspace().artifact(ident)
+    except ValueError as error:
+        raise HTTPException(404, str(error)) from error
+    mime = metadata.get("mime") or metadata.get("mime_type")
+    if not download and metadata["type"] in {"preview", "component"} and metadata.get("trusted") and mime == "text/html":
+        csp = PREVIEW_CSP
+        if metadata.get("preview_profile") in {"infernum-adaptive", "infernum-terrain", "infernum-citadel", "infernum-operations"}:
+            csp += "; worker-src blob:"
+        return Response(content, media_type="text/html", headers={"Content-Security-Policy": csp})
+    if not download and mime in {"image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm"}:
+        return Response(content, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
+    name = metadata.get("filename") or metadata.get("name") or "artifact"
+    disposition = "attachment; filename*=UTF-8''" + quote(name, safe="")
+    return Response(content, media_type="application/octet-stream", headers={"Content-Disposition": disposition})
+
+
+@app.get("/api/playground/runs/{ident}/handoff", dependencies=[Depends(require)])
+def playground_handoff(ident: str, project_id: str = Query(max_length=80)):
+    if not ident.isascii() or not ident.replace("-", "").replace("_", "").isalnum():
+        raise HTTPException(404, "Запуск не найден")
+    try:
+        bundle = playground_bridge.handoff(playground_runner.workspace(), project_id, ident)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return Response(bundle, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="playground-{ident}.zip"'})
+
+
+@app.post("/api/playground/{action}", dependencies=[Depends(require)])
+async def playground_mutation(action: str, request: Request):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 1_500_000:
+            raise HTTPException(413, "Запрос превышает лимит Playground")
+        raw.extend(chunk)
+    try:
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("Ожидается объект JSON")
+    except (ValueError, RecursionError) as error:
+        raise HTTPException(422, "Ожидается объект JSON") from error
+
+    def apply():
+        return playground_runner.workspace().mutate(action, payload, actor="owner")
+
+    try:
+        return await run_in_threadpool(apply)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error

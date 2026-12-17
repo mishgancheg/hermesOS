@@ -1,0 +1,74 @@
+{
+  "stage_id": "p4",
+  "parameters": {
+    "scenario": "citadel-operations",
+    "seed": 120,
+    "review_stage": "P4"
+  },
+  "skills": [
+    {
+      "id": "p4-citadel-operations",
+      "title": "INFERNUM · Иерархия и журнал",
+      "description": "Интерактивная схема связей Workbench и журнал событий с фильтрами и переходом к сооружению.",
+      "version": "1",
+      "url": "operations-notes.md",
+      "license": "Оригинальная реализация Workbench",
+      "install": "Сборка скриптом build_citadel.py --operations.",
+      "dependencies": "Canvas 2D, Книга цитадели и локальный Workbench."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p4-citadel-system",
+      "title": "INFERNUM · Иерархия и журнал системы",
+      "label": "Иерархия и журнал",
+      "description": "Интерактивная схема связей Workbench и журнал событий с фильтрами и переходом к сооружению.",
+      "actor": "codex",
+      "version": 1,
+      "parent_variant_id": "p3-citadel-book",
+      "skill_ids": [
+        "p4-citadel-operations",
+        "p0-browser",
+        "p0-retro"
+      ],
+      "input_ids": [
+        "p3-citadel-preview"
+      ],
+      "artifacts": [
+        {
+          "id": "p4-operations-preview",
+          "title": "Иерархия и журнал · Живой прототип",
+          "type": "preview",
+          "path": "citadel-operations.html",
+          "step_skill_id": "p4-citadel-operations",
+          "preview_profile": "infernum-operations",
+          "provenance": "src/build_citadel.py --operations",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1."
+        },
+        {
+          "id": "p4-operations-hierarchy",
+          "title": "Схема направленных связей",
+          "type": "screenshot",
+          "path": "operations-hierarchy.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p4-operations-mobile",
+          "title": "Иерархия на телефоне",
+          "type": "screenshot",
+          "path": "operations-mobile.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p4-operations-notes",
+          "title": "Управление и проверка",
+          "type": "details",
+          "path": "operations-notes.md",
+          "step_skill_id": "p4-citadel-operations"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INFERNUM · Районы цитадели</title>
+  <style>@@CSS@@</style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="map" role="region" aria-label="Изометрическая карта. Стрелки перемещают камеру, плюс и минус меняют масштаб." tabindex="0"></div>
+  <div id="markers" aria-label="Объекты города"></div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <header class="crown">
+    <button id="menu-button" class="carved" aria-label="Меню" aria-expanded="false" aria-controls="menu">
+      <span class="menu-motif" aria-hidden="true"></span>
+    </button>
+    <div class="crown-title">
+      <h1>INFERNUM</h1>
+      <p id="map-title">Районы цитадели</p>
+    </div>
+    <p class="demo-label"><span aria-hidden="true"></span>Демо-сценарий</p>
+  </header>
+
+  <div class="district-nav">
+    <button id="district-up" class="carved" aria-label="На уровень выше" hidden><span aria-hidden="true">↰</span></button>
+    <nav id="district-path" aria-label="Путь по городу"></nav>
+    <output id="active-seed" aria-label="Seed текущей карты">120</output>
+  </div>
+
+  <nav id="menu" class="parchment" aria-label="Меню" hidden>
+    <h2>Свитки цитадели</h2>
+    <div class="menu-actions">
+      <button id="open-map" class="carved"><span aria-hidden="true">◇</span> Карта</button>
+      <button id="open-graph" class="carved"><span aria-hidden="true">⌘</span> Иерархия</button>
+    </div>
+    <details class="menu-future">
+      <summary>Запланированные свитки</summary>
+      <ul><li>Журнал состояния системы</li><li>Строительство</li><li>Агенты</li><li>Журнал города</li></ul>
+    </details>
+    <fieldset class="seed-plate">
+      <legend>Карты города</legend>
+      <div id="seed-presets" aria-label="Готовые seed">
+        <button type="button" class="carved" data-seed="120" aria-label="Открыть карту 120">120</button>
+        <button type="button" class="carved" data-seed="73" aria-label="Открыть карту 73">73</button>
+        <button type="button" class="carved" data-seed="413" aria-label="Открыть карту 413">413</button>
+        <button type="button" id="reroll-seed" class="carved">Случайно</button>
+      </div>
+      <form id="seed-form">
+        <label for="seed">Seed</label>
+        <input type="number" id="seed" min="0" max="2147483647" required>
+        <button type="submit" class="carved">Применить</button>
+      </form>
+    </fieldset>
+  </nav>
+
+  <section id="graph" class="parchment" aria-labelledby="graph-title" hidden>
+    <div class="heading">
+      <h2 id="graph-title">Иерархия</h2>
+      <button id="close-graph" class="carved" aria-label="Закрыть иерархию">×</button>
+    </div>
+    <div id="diagram" aria-label="Схема связей"></div>
+    <div id="edges"></div>
+  </section>
+
+  <footer class="hud-footer">
+    <section class="relay parchment" aria-label="Демонстрационные потоки">
+      <div class="key"><span class="req">Запрос</span><span class="res">Ответ</span><span class="fault">Сбой</span></div>
+      <div class="scenarios">
+        <button type="button" data-mode="transfer" aria-pressed="true" class="carved">Передача</button>
+        <button type="button" data-mode="idle" aria-pressed="false" class="carved">Ожидание</button>
+        <button type="button" data-mode="fault" aria-pressed="false" class="carved">Сбой</button>
+      </div>
+      <output id="traffic" aria-live="polite"></output>
+    </section>
+
+    <section class="scroll parchment" aria-label="Свиток выбранного объекта">
+      <div class="scroll-head">
+        <button id="handle" aria-expanded="false" aria-controls="details">
+          <span class="sigil" id="sigil" aria-hidden="true"></span>
+          <span class="name"><span id="kind"></span><strong id="name"></strong></span>
+          <span id="status"></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="enter-district" class="carved" hidden>Войти</button>
+      </div>
+      <div id="details" hidden></div>
+    </section>
+
+    <div class="controls" aria-label="Камера">
+      <button id="zoom-in" class="carved" aria-label="Приблизить">+</button>
+      <button id="center" class="carved" aria-label="Центрировать">◎</button>
+      <button id="zoom-out" class="carved" aria-label="Отдалить">−</button>
+    </div>
+  </footer>
+
+  <output id="hover" hidden></output>
+  <script>@@ASSETS@@
+@@SOURCE@@</script>
+</body>
+</html>

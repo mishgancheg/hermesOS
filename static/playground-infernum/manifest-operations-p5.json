@@ -1,0 +1,82 @@
+{
+  "stage_id": "p5",
+  "parameters": {
+    "scenario": "citadel-operations",
+    "seed": 120,
+    "review_stage": "P5"
+  },
+  "skills": [
+    {
+      "id": "p5-citadel-operations",
+      "title": "INFERNUM · Строительство и агенты",
+      "description": "Проекты модулей, проверка площадок, реестр доступных юнитов и журнал сохранённых изменений.",
+      "version": "1",
+      "url": "operations-notes.md",
+      "license": "Оригинальная реализация Workbench",
+      "install": "Сборка скриптом build_citadel.py --operations.",
+      "dependencies": "Canvas 2D, Книга цитадели и локальный Workbench."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p5-citadel-city",
+      "title": "INFERNUM · Строительство, агенты и город",
+      "label": "Строительство и агенты",
+      "description": "Проекты модулей, проверка площадок, реестр доступных юнитов и журнал сохранённых изменений.",
+      "actor": "codex",
+      "version": 1,
+      "parent_variant_id": "p4-citadel-system",
+      "skill_ids": [
+        "p5-citadel-operations",
+        "p0-browser",
+        "p0-retro"
+      ],
+      "input_ids": [
+        "p3-citadel-preview"
+      ],
+      "artifacts": [
+        {
+          "id": "p5-operations-preview",
+          "title": "Строительство и агенты · Живой прототип",
+          "type": "preview",
+          "path": "citadel-operations.html",
+          "step_skill_id": "p5-citadel-operations",
+          "preview_profile": "infernum-operations",
+          "provenance": "src/build_citadel.py --operations",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1."
+        },
+        {
+          "id": "p5-operations-construction",
+          "title": "Каталог строительства и проверенная площадка",
+          "type": "screenshot",
+          "path": "operations-construction.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p5-operations-city-journal",
+          "title": "Журнал после установки",
+          "type": "screenshot",
+          "path": "operations-city-journal.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p5-operations-agents",
+          "title": "Демонстрационный состав юнитов",
+          "type": "screenshot",
+          "path": "operations-agents.png",
+          "step_skill_id": "p0-browser",
+          "provenance": "Chromium · seed 120 · изолированное состояние"
+        },
+        {
+          "id": "p5-operations-notes",
+          "title": "Управление и проверка",
+          "type": "details",
+          "path": "operations-notes.md",
+          "step_skill_id": "p5-citadel-operations"
+        }
+      ]
+    }
+  ]
+}

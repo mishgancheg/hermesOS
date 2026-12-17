@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru" data-edition="@@EDITION@@">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Свиток · @@TITLE@@</title>
+  <style>
+@@STYLES@@
+    body { min-height: 100dvh; display: grid; align-content: center; justify-items: center; padding: 18px; overflow: auto; }
+    main { width: min(460px, 100%); }
+    h1 { font: 28px var(--font-display); margin-block: 0 16px; }
+    label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--mute); margin-bottom: 12px; }
+    select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--rim); padding: 8px; }
+    html body .scroll { position: relative; inset: auto; width: auto; transform: none; }
+    #details { max-height: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Свиток · @@TITLE@@</h1>
+    <label>Состояние <select id="state-select"><option>Работа</option><option>Ожидание</option><option>Остановка</option><option>Ошибка</option><option>Запланировано</option></select></label>
+    <section class="panel scroll" aria-label="Информационный свиток">
+      <button class="scroll-handle" id="toggle-details" aria-label="Свернуть свиток" aria-expanded="true" aria-controls="details">
+        <span class="seal" aria-hidden="true">✧</span>
+        <span class="scroll-title"><span class="node-code">CORE · 01</span><strong>Цитадель Hermes</strong></span>
+        <span class="node-state"><span class="state-light" aria-hidden="true"></span><span id="state-label">Работа</span></span>
+        <span class="chevron" aria-hidden="true">⌃</span>
+      </button>
+      <div id="details">
+        <p>Ядро Workbench связывает сбор, локальные модели и архив.</p>
+        <div class="node-detail"><span>Пробные экземпляры LLM</span><strong id="number">2</strong></div>
+        <p class="detail-note" id="ranks">III — координация · I — первичный разбор</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const handle = document.querySelector("#toggle-details");
+    const details = document.querySelector("#details");
+    const select = document.querySelector("#state-select");
+    const light = document.querySelector(".state-light");
+    const states = {
+      "Работа": ["#c8bc72", "2", "III — координация · I — первичный разбор"],
+      "Ожидание": ["#aba48a", "0", "Ожидает записей от источников"],
+      "Остановка": ["#9a8b80", "0", "Служба остановлена"],
+      "Ошибка": ["#da886e", "0", "Не удалось связаться с маршрутизатором"],
+      "Запланировано": ["#d7a85a", "0", "Время запуска в тестовом сценарии неизвестно"]
+    };
+    handle.addEventListener("click", () => {
+      details.hidden = !details.hidden;
+      handle.setAttribute("aria-expanded", String(!details.hidden));
+      handle.setAttribute("aria-label", details.hidden ? "Развернуть свиток" : "Свернуть свиток");
+    });
+    select.addEventListener("change", () => {
+      const state = states[select.value];
+      document.querySelector("#state-label").textContent = select.value;
+      light.style.setProperty("--dot", state[0]);
+      document.querySelector("#number").textContent = state[1];
+      document.querySelector("#ranks").textContent = state[2];
+    });
+    light.style.setProperty("--dot", states["Работа"][0]);
+  </script>
+</body>
+</html>

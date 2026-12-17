@@ -34,7 +34,7 @@ mv -Tf "$WORKBENCH_DEPLOY_ROOT/current.new" "$WORKBENCH_DEPLOY_ROOT/current"
 healthy() {
  local route status
  curl --noproxy '*' -fsS --max-time 2 "$health/" >/dev/null || return 1
- for route in api/state api/news/collections api/news/history-depth api/chats/state api/chats/history-depth api/chats/logs api/models api/devils; do
+ for route in api/state api/news/collections api/news/history-depth api/chats/state api/chats/history-depth api/chats/logs api/models api/devils api/playground api/infernum/projection; do
   status=$(curl --noproxy '*' -sS --max-time 2 -o /dev/null -w '%{http_code}' "$health/$route") || return 1
   if [[ "$status" != 401 ]]; then
    printf 'Health check for /%s expected HTTP 401, got %s\n' "$route" "$status" >&2

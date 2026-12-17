@@ -1,0 +1,53 @@
+:root {
+  color-scheme: dark;
+  background: #100b10;
+  color: #cdba92;
+  font-family: system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body, #p3-game { height: 100%; margin: 0; overflow: hidden }
+#p3-game { position: relative; isolation: isolate; --p3-scale: 1 }
+#p3-map, #p3-map canvas, #p3-labels, #p3-hud { position: absolute; inset: 0 }
+#p3-map { touch-action: none; user-select: none; cursor: grab; outline-offset: -4px }
+#p3-map:active { cursor: grabbing }
+#p3-map.placing { cursor: crosshair }
+#p3-map canvas { width: 100%; height: 100%; pointer-events: none }
+#p3-labels, #p3-hud { pointer-events: none }
+#p3-hud :is(button,input,select,dialog) { pointer-events: auto }
+.p3-map-tools { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); max-width: 62%; text-align: right; pointer-events: none }
+.p3-map-tools button { pointer-events: auto }
+#p3-status:not(:empty) {
+  display: block; margin-top: 6px; padding: 6px 9px; background: #17100edc;
+  color: #deccac; font-size: calc(13px * var(--p3-scale)); border-left: 2px solid #866544;
+}
+.p3-marker {
+  position: absolute; transform: translate(-50%, -50%); appearance: none; pointer-events: auto;
+  border: 0; background: #17100deb; border-bottom: 1px solid #866544;
+  color: #dbc6a0; min-height: 28px; padding: 4px 8px; white-space: nowrap;
+  font: calc(12px * var(--p3-scale)) Georgia,serif;
+}
+.p3-marker[aria-pressed=true] { border-color: #b2463a; color: #ffe4b2 }
+.p3-wire-label { position: absolute; transform: translate(-50%,-100%); background: #19130f; color: #eed5ae; padding: 4px 8px; font-size: calc(12px * var(--p3-scale)); pointer-events: none; max-width: 80vw; overflow-wrap: anywhere }
+.p3-tool, #p3-placement select {
+  min-height: 38px; padding: 6px 12px; color: #eed6aa; background: #2b201a; border: 1px solid #866544;
+  font: calc(14px * var(--p3-scale)) Georgia,serif;
+}
+.p3-tool:hover { background: #432b24 }
+.p3-tool:disabled { opacity: .46 }
+:focus-visible { outline: 2px solid #efc68b; outline-offset: 3px }
+#p3-placement, #p3-offer, #p3-comparison {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;
+  bottom: max(12px,env(safe-area-inset-bottom)); width: min(93%, 520px);
+  border: 1px solid #866544; border-top: 3px solid #866544; background: #211813;
+  padding: 11px 15px; box-shadow: 0 6px 22px #000b; font-size: calc(14px * var(--p3-scale));
+}
+#p3-offer { bottom: max(104px, calc(92px + env(safe-area-inset-bottom))); width: max-content; max-width: 94% }
+:is(#p3-placement,#p3-comparison) p { margin: 6px 0; overflow-wrap: anywhere }
+:is(#p3-placement,#p3-comparison) div { display: flex; flex-wrap: wrap; gap: 6px }
+.p3-screen-reader { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.p3-marker.p3-unlabeled:not(:focus-visible) { clip-path: inset(50%); pointer-events: none }
+.p3-scroll-suspended #p3-building-scroll { display: none }
+@media (pointer:coarse) {
+  .p3-marker, .p3-tool, #p3-placement select { min-height: 44px }
+}

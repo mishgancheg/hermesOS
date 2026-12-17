@@ -1,0 +1,87 @@
+{
+  "parameters": {
+    "viewport": "1200x760",
+    "device_scale": 1,
+    "scenario": "workbench-contracts-demo",
+    "projection": "orthographic-isometric-2:1",
+    "tile": "46x23",
+    "placement_version": "ashen-placement-1",
+    "renderer": "canvas2d",
+    "render_version": "p0-a-2"
+  },
+  "skills": [
+    {
+      "id": "p0-a-rework-raster",
+      "title": "ImageGen · Растровые ассеты INFERNUM",
+      "url": "a-rework-notes.md",
+      "version": "P0 / Ashen Citadel v2",
+      "description": "Отдельные оригинальные слои рельефа и атлас шести зданий с прозрачностью. Нарезка и упаковка спрайтов в воспроизводимую сборку.",
+      "license": "Оригинальные игровые материалы Workbench. Встроенный шрифт — SIL OFL 1.1.",
+      "install": "Встроенный ImageGen для создания исходников. Pillow для преобразования ассетов.",
+      "dependencies": "Сохранённые WebP и локальный шрифт Press Start 2P. Для запуска используется только браузер.",
+      "limitations": "Генерация образов и нарезка выполняются при подготовке ассетов. Карта собирается интерактивным прототипом."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p0-a-rework",
+      "parent_variant_id": "p0-a",
+      "version": 2,
+      "actor": "codex",
+      "label": "A · v2",
+      "title": "Ashen Citadel · Кровавый рубеж",
+      "seed": 120,
+      "description": "Оригинальный готический город с цитаделью Hermes, шестью растровыми зданиями и лавовыми руслами. Жёлтые запросы и синие ответы показывают демо-сценарий по маршрутам Workbench.",
+      "skill_ids": [
+        "p0-a-rework-raster",
+        "p0-retro",
+        "p0-browser"
+      ],
+      "reference_ids": [
+        "p0-a-reference"
+      ],
+      "palette": [
+        "#080609",
+        "#211114",
+        "#871f28",
+        "#e5cda2",
+        "#e9bc6c",
+        "#639bd6"
+      ],
+      "principles": [
+        "Цитадель Hermes задаёт масштаб. Здания различаются силуэтом и размещаются на проходимых квадратных площадках.",
+        "Запрос и ответ имеют собственные направления. Пунктир показывает сбой, импульсы движутся вдоль активного сигнала.",
+        "Выбор здания открывает свиток, а режим «Иерархия» использует те же связи, что и карта."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-a-rework-preview",
+          "title": "Кровавый рубеж · Живая карта",
+          "type": "preview",
+          "path": "a-rework.html",
+          "license": "Оригинальные материалы Workbench. Шрифт Press Start 2P — SIL OFL 1.1.",
+          "provenance": "src/build_rework.py",
+          "step_skill_id": "p0-retro"
+        },
+        {
+          "id": "p0-a-rework-screenshot",
+          "title": "Кровавый рубеж · Снимок живой карты",
+          "type": "screenshot",
+          "path": "a-rework.png",
+          "license": "Оригинальный материал Workbench",
+          "provenance": "Chromium · seed 120 · 1200×760",
+          "step_skill_id": "p0-browser"
+        },
+        {
+          "id": "p0-a-rework-details",
+          "title": "Ассеты, проекция и трассировка",
+          "type": "details",
+          "path": "a-rework-notes.md",
+          "license": "Документация эксперимента Workbench",
+          "provenance": "a-rework-notes.md",
+          "step_skill_id": "p0-a-rework-raster"
+        }
+      ]
+    }
+  ]
+}

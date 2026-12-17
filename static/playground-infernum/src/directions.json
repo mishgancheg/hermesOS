@@ -1,0 +1,58 @@
+[
+  {
+    "edition": "a",
+    "title": "Ashen Citadel",
+    "terrain": "Угольный квартал",
+    "positions": [[0, 0], [-4, -7], [5, -6], [-6, 5], [6, 2]],
+    "map": {
+      "background": "#0c0a08", "sky": "#4c382a", "mist": "#271a16", "radius": 17, "roof": 1.24, "river": 0.65, "debris": 0.85,
+      "tile": ["#322721", "#3b2b23", "#29221f", "#3e3128", "#342c25", "#49372c"],
+      "road": ["#48382e", "#534436", "#3c3028", "#493a34"], "lava": ["#542717", "#773721", "#a24a24", "#e0904f"],
+      "ink": "#221611", "shade": "#34231d", "shadow": "#1b1314", "cliff": "#594333", "light": "#c7a576",
+      "wall": "#655647", "wallDark": "#332d2b", "mortar": "#82705c", "edge": "#ad8d65", "top": "#845a46", "roofDark": "#472e29",
+      "plinth": "#45392f", "line": "#be985f", "sun": "#ecb56a", "window": "#9e5e37"
+    }
+  },
+  {
+    "edition": "b",
+    "title": "Obsidian Dominion",
+    "terrain": "Вулканическая расселина",
+    "positions": [[0, 0], [-8, -5], [8, -5], [-8, 5], [7, 5]],
+    "map": {
+      "background": "#110c0a", "sky": "#645144", "mist": "#352315", "radius": 17.5, "roof": 0.92, "river": 1.62, "debris": 0.86,
+      "tile": ["#352f2d", "#464042", "#4b413c", "#574a42", "#30282b", "#423635"],
+      "road": ["#514845", "#66574a", "#51484a", "#5a4f49"], "lava": ["#783621", "#ac5226", "#ca6739", "#f7b981"],
+      "ink": "#302726", "shade": "#3e2d27", "shadow": "#211a20", "cliff": "#65534a", "light": "#b7a08a",
+      "wall": "#666065", "wallDark": "#303038", "mortar": "#8f8580", "edge": "#ba9886", "top": "#80777a", "roofDark": "#723e30",
+      "plinth": "#51483e", "line": "#d3a275", "sun": "#ffd08c", "window": "#b96e3d"
+    }
+  },
+  {
+    "edition": "c",
+    "title": "Manuscript of Hell",
+    "terrain": "Фолиант пепельных земель",
+    "positions": [[0, 0], [-8, -2], [4, -4], [-4, 5], [5, 6]],
+    "map": {
+      "background": "#230e16", "sky": "#4b252a", "mist": "#361c23", "radius": 11.7, "roof": 1.12, "river": 0.5, "debris": 0.83,
+      "tile": ["#7e5140", "#84543e", "#8a5942", "#785040", "#6f4738", "#784b3c"],
+      "road": ["#917250", "#866546", "#957552", "#896344"], "lava": ["#6e292c", "#ad5b42", "#9d3e41", "#d78f5a"],
+      "ink": "#411e28", "shade": "#633138", "shadow": "#3d1c25", "cliff": "#8c5c46", "light": "#f8cd85",
+      "wall": "#b69960", "wallDark": "#773b38", "mortar": "#a57857", "edge": "#edc284", "top": "#9e5040", "roofDark": "#642e44",
+      "plinth": "#825941", "line": "#f2cb82", "sun": "#ffd98e", "window": "#ad5a40"
+    }
+  },
+  {
+    "edition": "d",
+    "title": "Cinder Network",
+    "terrain": "Релейное поле",
+    "positions": [[0, 0], [-8, -2], [1, -8], [-3, 5], [7, 3]],
+    "map": {
+      "background": "#100c11", "sky": "#51363b", "mist": "#301d26", "radius": 17, "roof": 1.1, "river": 0.54, "debris": 0.68,
+      "tile": ["#30252d", "#352a32", "#392d37", "#2e252c", "#372a34", "#473233"],
+      "road": ["#4c3738", "#4d383d", "#4b3439", "#4e383b"], "lava": ["#603038", "#7d3942", "#995147", "#c77f58"],
+      "ink": "#211720", "shade": "#422a31", "shadow": "#291c26", "cliff": "#754b4d", "light": "#dba58c",
+      "wall": "#775659", "wallDark": "#47343e", "mortar": "#ad786d", "edge": "#ce8e75", "top": "#765253", "roofDark": "#413141",
+      "plinth": "#51353c", "line": "#bb806b", "sun": "#eab275", "window": "#ad624a"
+    }
+  }
+]

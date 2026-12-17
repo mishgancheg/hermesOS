@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INFERNUM · Кровавый рубеж</title>
+  <style>@@CSS@@</style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="map" role="region" aria-label="Карта цитадели. Стрелки перемещают камеру, плюс и минус меняют масштаб." tabindex="0"></div>
+  <div id="markers" aria-label="Здания"></div>
+  <div class="frame" aria-hidden="true"></div>
+  <header>
+    <button id="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="menu"><span aria-hidden="true">☰</span></button>
+    <div><p class="brand">INFERNUM</p><h1>Кровавый рубеж</h1></div>
+  </header>
+  <p class="demo-label">ДЕМО-СЦЕНАРИЙ <span aria-hidden="true">✦</span></p>
+  <nav id="menu" class="parchment" aria-label="Каталог свитков" hidden>
+    <h2>Свитки цитадели</h2>
+    <button id="open-map">Карта</button>
+    <button id="open-graph">Иерархия</button>
+    <p>Следующие этапы</p>
+    <ul><li>Журнал состояния системы</li><li>Строительство</li><li>Агенты</li><li>Журнал города</li></ul>
+    <form id="seed-form"><label>Seed <input type="number" id="seed" min="0" max="2147483647" required></label><button>Применить</button></form>
+  </nav>
+  <section id="graph" class="parchment" aria-label="Иерархия связей" hidden>
+    <div class="heading"><h2>Иерархия</h2><button id="close-graph" aria-label="Закрыть иерархию">×</button></div>
+    <div id="diagram" aria-label="Схема связей"></div>
+    <div id="edges"></div>
+  </section>
+  <div class="controls" aria-label="Управление камерой">
+    <button id="zoom-in" aria-label="Приблизить">+</button>
+    <button id="center" aria-label="Центрировать">◎</button>
+    <button id="zoom-out" aria-label="Отдалить">−</button>
+  </div>
+  <section class="legend" aria-label="Сценарии проводов">
+    <div class="key"><span class="req">◆ Запрос</span><span class="res">◆ Ответ</span><span class="fault">┄ Сбой</span></div>
+    <div class="scenarios">
+      <button data-mode="transfer" aria-pressed="true">Передача</button>
+      <button data-mode="idle" aria-pressed="false">Ожидание</button>
+      <button data-mode="fault" aria-pressed="false">Сбой</button>
+    </div>
+    <output id="traffic" aria-live="polite"></output>
+  </section>
+  <section class="scroll parchment" aria-label="Свиток выбранного объекта">
+    <button id="handle" aria-expanded="false" aria-controls="details">
+      <span class="sigil" id="sigil" aria-hidden="true"></span>
+      <span class="name"><span id="kind"></span><strong id="name"></strong></span>
+      <span id="status"></span>
+      <span class="toggle" aria-hidden="true">⌃</span>
+    </button>
+    <div id="details" hidden></div>
+  </section>
+  <output id="hover" hidden></output>
+  <script>@@ASSETS@@
+@@SOURCE@@</script>
+</body>
+</html>

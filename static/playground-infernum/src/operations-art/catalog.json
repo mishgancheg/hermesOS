@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "portal": {
+    "id": "internet",
+    "file": "internet.webp",
+    "size": [
+      144,
+      124
+    ],
+    "anchor": [
+      72,
+      123
+    ],
+    "drawSize": [
+      88,
+      76
+    ],
+    "footprint": [
+      3,
+      3
+    ]
+  },
+  "references": {
+    "file": "references.webp",
+    "size": [
+      1200,
+      400
+    ],
+    "panels": [
+      "agent-roles",
+      "settlement-frontier",
+      "operations-journal"
+    ]
+  },
+  "sha256": {
+    "internet.webp": "87b5da4003c3b959dd6617b11823f812215dcebfec61c94c627fb3e87d5a3a34",
+    "references.webp": "1df157b8af709bd81b9a415c97deba09b1d3e0011f453edc4208001268be51ae"
+  },
+  "sources": {
+    "internet.png": "df5d4cd5504e87e4979be5c4a555f8be2f12549745c1c3f133acbe6b4bb6ad21",
+    "references.png": "5337aeee28cb1a452c457756ab537a9ced3660c76ef42f29ef1b68c1db77843f"
+  }
+}

@@ -24,6 +24,7 @@ def status():
                     "threshold":cfg["threshold"],"stories":count,"link":APP_URL+"?app=news"},
             "chats":{"reading":dialog["enabled"],"selected":len(dialog["selected"]),
                      "threshold":dialog["notify_threshold"],"link":APP_URL+"?app=chats"},
+            "playground":{"link":APP_URL+"?app=playground"},
             "dm_models":model["apps"]["dm"],"defaults":model["defaults"]}
 
 

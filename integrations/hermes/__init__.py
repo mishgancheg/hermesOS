@@ -9,7 +9,7 @@ PROJECT = Path(__file__).resolve().parents[2]
 if str(PROJECT) not in sys.path:
     sys.path.insert(0,str(PROJECT))
 
-from workbench import dm, dm_media
+from workbench import dm, dm_media, playground_bridge
 from workbench.store import connection, learned, score, settings
 
 
@@ -27,6 +27,17 @@ def protected(fn):
                               ensure_ascii=False)
         return json.dumps({"ok":True,"data":fn(args)},ensure_ascii=False)
     return call
+
+
+def playground_tool(operation):
+    scoped = protected(operation)
+
+    def checked(args, **kwargs):
+        try:
+            return scoped(args, **kwargs)
+        except (ValueError, PermissionError) as error:
+            return json.dumps({"ok":False,"error":str(error)},ensure_ascii=False)
+    return checked
 
 
 def rank(args, **_kwargs):
@@ -78,5 +89,37 @@ def register(ctx):
                  protected(lambda a:dm.dialogs(a.get("query",""),a.get("limit",6))),options)
     install_tool(ctx,"workbench_status","Get Workbench apps, schedules and local model status. Owner Telegram DM only.",
                  protected(lambda _:dm.status()))
+    project = {"type":"string","maxLength":80}
+    install_tool(ctx,"workbench_playground_context",
+                 "Read Playground projects, stages, decisions and run progress. Owner Telegram DM only.",
+                 playground_tool(playground_bridge.context), {"project_id":project})
+    install_tool(ctx,"workbench_playground_submit",
+                 "Record a suggestion, task, requirement or research note for review. Owner Telegram DM only.",
+                 playground_tool(playground_bridge.submit), {
+                     "project_id":project,"stage_id":project,
+                     "request_id":{"type":"string","minLength":1,"maxLength":80},
+                     "kind":{"type":"string","enum":["proposal","task","requirement","research"]},
+                     "title":{"type":"string","minLength":1,"maxLength":140},
+                     "text":{"type":"string","minLength":1,"maxLength":4000},
+                     "url":{"type":"string","maxLength":1000}},
+                 ["project_id","request_id","kind","title","text"])
+    install_tool(ctx,"workbench_playground_events",
+                 "Read Playground events after a cursor, including run results and artifact IDs. Owner Telegram DM only.",
+                 playground_tool(playground_bridge.events), {
+                     "project_id":project,"after":{"type":"integer","minimum":0},
+                     "limit":{"type":"integer","minimum":1,"maximum":100}})
+    install_tool(ctx,"workbench_playground_read",
+                 "List or get saved Playground records. Pass project_id for project content. Owner Telegram DM only.",
+                 playground_tool(playground_bridge.read), {
+                     "project_id":project,"id":{"type":"string","maxLength":100},
+                     "kind":{"type":"string","enum":list(playground_bridge.READ_KINDS)},
+                     "limit":{"type":"integer","minimum":1,"maximum":100},
+                     "offset":{"type":"integer","minimum":0},"include_archived":{"type":"boolean"}})
+    install_tool(ctx,"workbench_playground_write",
+                 "Create or organize Playground content. Payload requires request_id and project_id except for project.create. "
+                 "Uploads use filename, mime_type and base64 content; review.submit uses status review. Owner Telegram DM only.",
+                 playground_tool(playground_bridge.write), {
+                     "action":{"type":"string","enum":list(playground_bridge.WRITE_FIELDS)},
+                     "payload":{"type":"object"}}, ["action","payload"])
     ctx.register_hook("pre_gateway_dispatch",dm_media.capture)
     ctx.register_hook("post_gateway_admission",dm_admission)

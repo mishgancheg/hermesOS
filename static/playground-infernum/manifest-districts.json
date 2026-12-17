@@ -1,0 +1,112 @@
+{
+  "stage_id": "p1",
+  "parameters": {
+    "viewport": "1200x760",
+    "seeds": [
+      120,
+      73,
+      413
+    ],
+    "scenario": "district-traffic-demo",
+    "projection": "orthographic-isometric-2:1",
+    "tile": "46x23",
+    "renderer": "canvas2d",
+    "render_version": "p0-a-3"
+  },
+  "skills": [
+    {
+      "id": "p0-a-district-generator",
+      "title": "INFERNUM · Генератор районов",
+      "url": "a-districts-notes.md",
+      "version": "P0 / Ashen Citadel v3",
+      "description": "Детерминированная генерация рельефа и проходимости для каждого уровня города. Трассировка направленных связей внутри выбранного района.",
+      "license": "Оригинальные игровые материалы Workbench",
+      "install": "Локальная сборка скриптом build_district_city.py.",
+      "dependencies": "Canvas 2D и локальные игровые спрайты. Для проверки используется Chromium Playwright.",
+      "limitations": "Граф показывает демонстрационный сценарий Workbench."
+    }
+  ],
+  "variants": [
+    {
+      "id": "p0-a-districts",
+      "parent_variant_id": "p0-a-rework",
+      "version": 3,
+      "link_parent_review": true,
+      "actor": "codex",
+      "label": "A · v3",
+      "title": "Ashen Citadel · Районы цитадели",
+      "seed": 120,
+      "description": "Процедурный город с вложенными картами районов и единым синим порталом интернета. В меню доступны seed 120, 73 и 413, произвольный seed и случайная генерация.",
+      "skill_ids": [
+        "p0-a-district-generator",
+        "p0-a-rework-raster",
+        "p0-retro",
+        "p0-browser"
+      ],
+      "reference_ids": [
+        "p0-a-reference"
+      ],
+      "principles": [
+        "Seed и идентификатор района определяют рельеф, проходы и расположение строений.",
+        "Цитадель и её непосредственные соседи образуют городской обзор. Внутренние процессы и связи читаются в отдельных вьюпортах районов.",
+        "Синий портал собирает демонстрационные выходы в интернет. Запросы, ответы и ошибки видны в модели того же уровня."
+      ],
+      "artifacts": [
+        {
+          "id": "p0-a-districts-preview",
+          "title": "Районы цитадели · Живая карта",
+          "type": "preview",
+          "path": "a-districts.html",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1.",
+          "provenance": "src/build_district_city.py",
+          "step_skill_id": "p0-retro"
+        },
+        {
+          "id": "p0-a-districts-screenshot",
+          "title": "Карта города · Seed 120",
+          "type": "screenshot",
+          "path": "a-districts.png",
+          "license": "Оригинальные материалы Workbench",
+          "provenance": "Chromium · seed 120 · 1200×760",
+          "step_skill_id": "p0-browser"
+        },
+        {
+          "id": "p0-a-districts-seed-73",
+          "title": "Карта города · Seed 73",
+          "type": "screenshot",
+          "path": "a-districts-73.png",
+          "license": "Оригинальные материалы Workbench",
+          "provenance": "Chromium · seed 73 · 1200×760",
+          "step_skill_id": "p0-browser"
+        },
+        {
+          "id": "p0-a-districts-seed-413",
+          "title": "Карта города · Seed 413",
+          "type": "screenshot",
+          "path": "a-districts-413.png",
+          "license": "Оригинальные материалы Workbench",
+          "provenance": "Chromium · seed 413 · 1200×760",
+          "step_skill_id": "p0-browser"
+        },
+        {
+          "id": "p0-a-districts-viewport",
+          "title": "Вложенный вьюпорт · Сборщик Telegram",
+          "type": "screenshot",
+          "path": "a-districts-collector.png",
+          "license": "Оригинальные материалы Workbench",
+          "provenance": "Chromium · seed 120 · 1200×760",
+          "step_skill_id": "p0-browser"
+        },
+        {
+          "id": "p0-a-districts-details",
+          "title": "Генерация, иерархия и проверка",
+          "type": "details",
+          "path": "a-districts-notes.md",
+          "license": "Документация эксперимента Workbench",
+          "provenance": "a-districts-notes.md",
+          "step_skill_id": "p0-a-district-generator"
+        }
+      ]
+    }
+  ]
+}

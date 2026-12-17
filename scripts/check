@@ -6,3 +6,17 @@ export WORKBENCH_CONFIG="${WORKBENCH_CONFIG:-/dev/null}"
 export PYTHONPATH="$PWD/vendor${PYTHONPATH:+:$PYTHONPATH}"
 "$python" -m unittest discover -s tests -v
 node --check static/app.js
+node --check static/playground.js
+node --check static/playground-infernum/src/rework.js
+node --check static/playground-infernum/src/district-terrain.js
+node --check static/playground-infernum/src/district-city.js
+node --check static/playground-infernum/src/adaptive-worker.js
+node --check static/playground-infernum/src/adaptive-ui.js
+node --test tests/test_adaptive_quality.js tests/test_adaptive_engine.js static/playground-infernum/src/adaptive-session.test.cjs
+node --check static/playground-infernum/src/terrain-lab.js
+node --check static/playground-infernum/src/terrain-worker.js
+node --test tests/test_terrain_world.js tests/test_terrain_decor.js tests/test_terrain_city.js
+for source in static/playground-infernum/src/p[3456]-*.js; do
+  node --check "$source"
+done
+node --test tests/test_p3_frontier.js tests/test_p5_city.js
