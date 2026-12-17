@@ -22,6 +22,15 @@ jobs:
       - name: Run checks with synthetic state
         env:
           WORKBENCH_STATE: ${{ runner.temp }}/hermes-workbench-test
-        run: npm run check
+        run: |
+          output="$RUNNER_TEMP/workbench-check.log"
+          if npm run check >"$output" 2>&1; then
+            cat "$output"
+          else
+            cat "$output"
+            awk '/^(FAIL|ERROR): [a-zA-Z0-9_]+/ {print "::error::" $1 " " $2}
+                 /^not ok [0-9]+ / {print "::error::" $0}' "$output"
+            exit 1
+          fi
       - name: Test release and rollback
         run: deploy/ci/test-deploy.sh
