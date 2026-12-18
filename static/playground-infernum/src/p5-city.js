@@ -11,7 +11,7 @@ const CitadelCity = (() => {
   };
   const STATES={active:"Активен",idle:"Ожидание",waiting:"Ожидание",queued:"В очереди",running:"В работе",
     fault:"Сбой",error:"Ошибка",stopped:"Остановлен",unavailable:"Недоступен",scheduled:"По расписанию"};
-  const EVENT_LABELS={placed:"Заложено сооружение",rebuilt:"Раскладка пересобрана",rollback:"Раскладка возвращена"};
+  const EVENT_LABELS={placed:"Заложено сооружение",removed:"Снесена постройка",rebuilt:"Раскладка пересобрана",rollback:"Раскладка возвращена"};
   const RANKS={I:"I",II:"II",III:"III"};
   const emptyStorage={read:async()=>null,save:()=>{}};
   const text=(value,length=180)=>typeof value==="string"?value.trim().slice(0,length):"";
@@ -25,13 +25,14 @@ const CitadelCity = (() => {
     const id=text(entry.id,90);
     if (!id) return null;
     const date=validDate(entry.at);
-    if (entry.kind==="placed") {
+    if (entry.kind==="placed"||entry.kind==="removed") {
       const {x,y}=entry;
-      if (integer(x)===null||integer(y)===null||!/^place:planned-\d{1,10}-[1-9]\d{0,3}$/.test(id)) return null;
+      const prefix=entry.kind==="placed"?"place:":"remove:";
+      if (integer(x)===null||integer(y)===null||!id.startsWith(prefix)||!/^planned-\d{1,10}-[1-9]\d{0,15}$/.test(id.slice(prefix.length))) return null;
       const name=text(entry.name,85);
       if (!name) return null;
-      const revealed=integer(entry.revealed);
-      return {id,kind:entry.kind,at:date,name,x,y,revealed:revealed!==null&&revealed>=0?revealed:null};
+      const metric=entry.kind==="placed"?"revealed":"concealed",count=integer(entry[metric]);
+      return {id,kind:entry.kind,at:date,name,x,y,[metric]:count!==null&&count>=0?count:null};
     }
     const revision=integer(entry.revision),moved=integer(entry.moved);
     if (!/^(?:rebuilt|rollback):[1-9]\d{0,14}$/.test(id)||!id.startsWith(`${entry.kind}:`)||revision===null||revision<0) return null;
@@ -46,7 +47,7 @@ const CitadelCity = (() => {
       try {storage.save(JSON.stringify({version:VERSION,seed,sequence,history,placements:[...placements]}))} catch { /* The active journal is still readable. */ }
     }
     function add(entry) {
-      if (entry.kind!=="placed") entry={...entry,id:`${entry.kind}:${sequence+1}`};
+      if (entry.kind!=="placed"&&entry.kind!=="removed") entry={...entry,id:`${entry.kind}:${sequence+1}`};
       const event=toEvent(entry);
       if (!event) return false;
       if (event.kind==="placed") {
@@ -58,6 +59,7 @@ const CitadelCity = (() => {
         }
         placements.add(event.id);
       }
+      if (event.kind==="removed"&&history.some(old=>old.id===event.id)) return false;
       sequence++;
       history=[...history,event].slice(-JOURNAL_LIMIT);
       return true;
@@ -76,7 +78,7 @@ const CitadelCity = (() => {
           if (!entry||seen.has(entry.id)) return false;
           seen.add(entry.id);return true;
         });
-        for (const id of rows(saved.placements).slice(-64)) if (typeof id==="string"&&/^place:planned-\d{1,10}-[1-9]\d{0,3}$/.test(id)) placements.add(id);
+        for (const id of rows(saved.placements).slice(-64)) if (typeof id==="string"&&/^place:planned-\d{1,10}-[1-9]\d{0,15}$/.test(id)) placements.add(id);
         for (const event of history) if (event.kind==="placed") placements.add(event.id);
         const maximum=history.reduce((largest,{kind,id})=>kind==="placed"?largest:Math.max(largest,Number(id.split(":")[1])||0),0);
         sequence=Math.max(maximum,integer(saved.sequence)??0,history.length);
@@ -97,6 +99,11 @@ const CitadelCity = (() => {
       recordPlacement(result) {
         if (!result?.ok||!result.placement?.planned||!rows(result.state?.placements).some((item)=>item.id===result.placement.id)) return false;
         return append(makePlacement(result.placement,clock(),result.revealed));
+      },
+      recordRemoval(result) {
+        const item=result?.placement;
+        if (!result?.ok||!item?.planned||!Array.isArray(result.state?.placements)||result.state.placements.some(placed=>placed.id===item.id)) return false;
+        return append({kind:"removed",id:`remove:${item.id}`,at:clock(),name:item.name,x:item.x,y:item.y,concealed:result.concealed});
       },
       recordRebuild({revision,moved}={}) {
         if (integer(revision)===null||revision<0) return false;
@@ -203,7 +210,8 @@ const CitadelCity = (() => {
     dialog.append(head,body);root.append(dialog);
     let model={},chapter="",origin=null,shown=false,request=0,focusAgent="",search="",filter="",demoAgents=false;
     let planned=null,message="",recovering=null;
-    const journal=createCityJournal({seed,storage:storage??(typeof adaptiveLayouts==="function"?adaptiveLayouts(`p5:city:${seed}`):emptyStorage),
+    const journal=createCityJournal({seed,storage:storage??globalThis.CitadelDemolition?.storage("city",seed)??
+      (typeof adaptiveLayouts==="function"?adaptiveLayouts(`p5:city:${seed}`):emptyStorage),
       onChange:()=>{if (dialog.open&&chapter==="cityJournal") render()}});
 
     function clear() {
@@ -342,9 +350,12 @@ const CitadelCity = (() => {
         const headline=EVENT_LABELS[entry.kind];
         copy.append(node("h3","",entry.kind==="placed"?entry.name:headline),time(entry.at));
         if (entry.kind==="placed") copy.append(node("p","",`${headline} в (${entry.x}, ${entry.y})${entry.revealed===null?"":` · открыто клеток: ${entry.revealed}`}`));
+        else if (entry.kind==="removed") copy.append(node("p","",`${entry.name} в (${entry.x}, ${entry.y})${entry.concealed===null?"":` · скрыто клеток: ${entry.concealed}`}`));
         else copy.append(node("p","",`Ревизия ${entry.revision}${entry.moved===null?"":` · перенесено построек: ${entry.moved}`}`));
         row.append(copy);
-        if (entry.kind==="placed"&&typeof actions.locate==="function") row.append(control("Показать на карте",()=>mapSite({x:entry.x,y:entry.y,id:entry.id.slice(6)})));
+        if (entry.kind==="placed"&&typeof actions.locate==="function"&&model.frontier?.placements.some(item=>`place:${item.id}`===entry.id)) {
+          row.append(control("Показать на карте",()=>mapSite({x:entry.x,y:entry.y,id:entry.id.slice(6)})));
+        }
         list.append(row);
       }
       body.append(list);
@@ -382,6 +393,7 @@ const CitadelCity = (() => {
         if (dialog.open&&(chapter==="construction"&&changed||chapter==="agents"&&agentsChanged)) render();
       },
       recordPlacement:journal.recordPlacement,
+      recordRemoval:journal.recordRemoval,
       recordRebuild:journal.recordRebuild,
       recordRollback:journal.recordRollback,
       dispose(){close();dialog.remove()},

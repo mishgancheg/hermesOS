@@ -1,0 +1,8 @@
+#p8-demolition-dialog{width:min(27rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:1.2rem;color:#fcdfbf;background:#2c1e19;border:1px solid #a4774d;border-radius:.75rem;box-shadow:0 12px 40px #120b08b3}
+#p8-demolition-dialog::backdrop{background:#140b09b5}
+#p8-demolition-dialog h2{margin:0;font:700 1.15rem/1.3 system-ui,sans-serif}
+#p8-demolition-dialog p{margin:.75rem 0 1rem;line-height:1.45}
+#p8-demolition-dialog form{display:flex;justify-content:flex-end;gap:.55rem;flex-wrap:wrap}
+#p8-demolition-dialog button,#p8-remove-building{padding:.52rem .7rem;border:1px solid #a4774d;border-radius:.35rem;color:#ffe9cc;background:#473025;font:inherit;cursor:pointer}
+#p8-confirm-demolition,#p8-remove-building{background:#592822;border-color:#cf7c65}
+#p8-demolition-dialog button:focus-visible,#p8-remove-building:focus-visible{outline:2px solid #ffd280;outline-offset:2px}

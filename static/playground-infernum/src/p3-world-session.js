@@ -9,7 +9,7 @@
       this.chunks=new Map();
       this.wanted=[];
       this.cache=adaptiveLayouts("p3:cache:"+seed);
-      this.exploration=adaptiveLayouts("p3:frontier:"+seed);
+      this.exploration=globalThis.CitadelDemolition?.storage("frontier",seed)??adaptiveLayouts("p3:frontier:"+seed);
       this.cacheStats={hits:0,generated:0,restored:0};
       this.lastCacheSave=0;
       this.worker=adaptiveWorker();

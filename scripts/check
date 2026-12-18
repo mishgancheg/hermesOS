@@ -19,4 +19,4 @@ node --test tests/test_terrain_world.js tests/test_terrain_decor.js tests/test_t
 for source in static/playground-infernum/src/p[3456]-*.js; do
   node --check "$source"
 done
-node --test tests/test_p3_frontier.js tests/test_p5_city.js
+node --test tests/test_p3_frontier.js tests/test_p5_city.js tests/test_p8_demolition.js

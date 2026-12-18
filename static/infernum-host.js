@@ -48,7 +48,7 @@ window.addEventListener('message', async event => {
     const patterns = {
       'infernum-terrain': /^terrain:(?:[ABC]|explore):\d{1,10}$/,
       'infernum-citadel': /^p3:(?:(?:A|frontier|cache|camera):\d{1,10}|preferences)$/,
-      'infernum-operations': /^(?:p3:(?:(?:A|frontier|cache|camera):\d{1,10}|preferences)|p5:city:\d{1,10})$/,
+      'infernum-operations': /^(?:p3:(?:(?:A|frontier|cache|camera):\d{1,10}|preferences)|p5:city:\d{1,10}|p8:(?:frontier|city):\d{1,10})$/,
       'infernum-adaptive': /^[ABC]:\d{1,10}$/,
     };
     const pattern = patterns[profile];

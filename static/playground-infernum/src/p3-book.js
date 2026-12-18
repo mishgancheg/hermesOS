@@ -238,6 +238,12 @@
       const controls=node("div","p3-scroll-actions");
       const related=scopeButton();
       if (related) controls.append(related);
+      if (!wire&&building.canRemove&&typeof actions.removeBuilding==="function") {
+        const remove=button("Снести постройку",()=>actions.removeBuilding(building.id));
+        remove.id="p8-remove-building";
+        remove.setAttribute("aria-haspopup","dialog");
+        controls.append(remove);
+      }
       if (!wire && building.hasDistrict && typeof actions.enterDistrict==="function") {
         const district=button("Войти в район",()=>actions.enterDistrict(building.id));
         district.id="p3-scroll-district";

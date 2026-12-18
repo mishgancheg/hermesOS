@@ -254,7 +254,17 @@ button, summary, select { cursor: pointer; }
 .story h3 { margin-top: 20px; font-size: 16px; }
 .full { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 540px; overflow: auto; }
 .rating, .tag, .pill { display: inline-flex; align-items: center; border-radius: 99px; padding: 4px 8px; background: #333a53; color: #e4e9ff; font-size: .77rem; }
-.rating { background: #32473e; color: var(--accent); font-weight: 760; }
+.rating { background: #343840; color: #e2e4e9; font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rating[data-rating="medium"] { background: #4a3e21; color: #ffe69a; }
+.rating[data-rating="high"] { background: #274137; color: #b6f0ca; }
+.rating[data-rating="top"] {
+  background: linear-gradient(110deg, #ff9a42, #ffe09a, #ffbb52, #ff9a42) 0 center / 240% 100%;
+  color: #35200d;
+  box-shadow: 0 0 9px #ff8a3866;
+  animation: rating-highlight 4s ease-in-out infinite alternate;
+}
+@keyframes rating-highlight { to { background-position: 100% center; } }
+@media (prefers-reduced-motion: reduce) { .rating[data-rating="top"] { animation: none; } }
 a.tag { min-height: 34px; }
 a.tag:hover { background: #434a67; }
 .chips { margin-top: 11px; }

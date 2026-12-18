@@ -23,7 +23,8 @@ MANIFEST_REVISIONS = (("rework", "p0-rework-manifest"), ("districts", "p0-distri
                       ("art-study", "p2-art-study-manifest"),
                       ("citadel-book", "p3-citadel-book-manifest"),
                       ("operations-p4", "p4-operations-manifest"), ("operations-p5", "p5-operations-manifest"),
-                      ("operations-p6", "p6-operations-manifest"), ("operations-p7", "p7-operations-manifest"))
+                      ("operations-p6", "p6-operations-manifest"), ("operations-p7", "p7-operations-manifest"),
+                      ("operations-p8", "p8-operations-manifest"))
 INFERNUM_BOARD_REVISION = "infernum-stage-order-v1"
 INFERNUM_MAP_STUDIES = ("p0-a-districts", "p0-adaptive-a", "p0-adaptive-b", "p0-adaptive-c", "p0-terrain-lab")
 SCHEMA = """
@@ -61,13 +62,17 @@ DEVILS_SLOT = "citadel"
 DEVILS_VARIANT = "p7-citadel-release-candidate"
 DEVILS_PREVIEW = "p7-operations-preview"
 DEVILS_PREVIEW_SHA256 = "42f2fc83d20485657c940de2bfab358e061cf35ebbd433f0a17ddd1829e5426e"
+DEVILS_DEMOLITION_VARIANT = "p8-citadel-demolition"
+DEVILS_DEMOLITION_PREVIEW = "p8-operations-preview"
+DEVILS_DEMOLITION_SHA256 = "51bbffe9be0b85c6e99d1a0f654270198553dadac1b6196b2e6a56050037faa2"
 TARGETS = (
     {"id": "component-library", "title": "Библиотека компонентов", "kind": "local-library",
      "description": "Регистрация версии в локальной библиотеке Playground."},
     {"id": "workbench-staging", "title": "Рабочий стол · staging", "kind": "local-staging",
      "description": "Изолированный staging Playground с выгружаемым пакетом для Workbench."},
     {"id": DEVILS_TARGET, "title": "Черти · Карта цитадели", "kind": "local-game",
-     "description": "Открывает утверждённую карту INFERNUM в приложении «Черти».", "variant_id": DEVILS_VARIANT},
+     "description": "Открывает утверждённую карту INFERNUM в приложении «Черти».",
+     "variant_ids": (DEVILS_VARIANT, DEVILS_DEMOLITION_VARIANT)},
 )
 STAGES = (
     ("Исследование и художественное направление", "Четыре сопоставимых варианта, артефакты и критерии выбора.", ()),
@@ -821,17 +826,23 @@ def variant_slot(conn, project_id, variant_id):
 
 
 def devils_preview(version):
-    error = "Для карты «Чертей» требуется утверждённая версия INFERNUM P7 с исходным прототипом"
-    if (version["project_id"], version["variant_id"], version["stage_id"], version["scope"]) != (
-            DEVILS_PROJECT, DEVILS_VARIANT, "p7", "direction"):
+    error = "Для карты «Чертей» требуется утверждённый зарегистрированный прототип INFERNUM"
+    variant_id = version["variant_id"]
+    allowed = {
+        DEVILS_VARIANT: (DEVILS_PREVIEW, DEVILS_PREVIEW_SHA256),
+        DEVILS_DEMOLITION_VARIANT: (DEVILS_DEMOLITION_PREVIEW, DEVILS_DEMOLITION_SHA256),
+    }
+    if variant_id not in allowed or (version["project_id"], version["stage_id"], version["scope"]) != (
+            DEVILS_PROJECT, "p7", "direction"):
         raise ValueError(error)
-    if (DEVILS_PREVIEW not in version["artifact_ids"]
-            or version["artifact_checksums"].get(DEVILS_PREVIEW) != DEVILS_PREVIEW_SHA256):
+    preview_id, preview_checksum = allowed[variant_id]
+    if (preview_id not in version["artifact_ids"]
+            or version["artifact_checksums"].get(preview_id) != preview_checksum):
         raise ValueError(error)
-    artifact = next((item for item in version.get("artifact_snapshot", []) if item["id"] == DEVILS_PREVIEW), None)
-    expected = {"project_id": DEVILS_PROJECT, "variant_id": DEVILS_VARIANT, "stage_id": "p7",
+    artifact = next((item for item in version.get("artifact_snapshot", []) if item["id"] == preview_id), None)
+    expected = {"project_id": DEVILS_PROJECT, "variant_id": variant_id, "stage_id": "p7",
                 "type": "preview", "mime_type": "text/html", "preview_profile": "infernum-operations",
-                "checksum": DEVILS_PREVIEW_SHA256}
+                "checksum": preview_checksum}
     if not artifact or artifact.get("trusted") is not True or any(artifact.get(key) != value for key, value in expected.items()):
         raise ValueError(error)
     return artifact

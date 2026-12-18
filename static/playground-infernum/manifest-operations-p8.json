@@ -1,0 +1,33 @@
+{
+  "stage_id": "p7",
+  "parameters": {
+    "scenario": "citadel-operations",
+    "seed": 120,
+    "demolition": true
+  },
+  "variants": [
+    {
+      "id": "p8-citadel-demolition",
+      "title": "INFERNUM · Снос построек",
+      "label": "Обновление карты Цитадели",
+      "description": "Снос поставленных игроком построек с обновлением карты и журнала города.",
+      "actor": "codex",
+      "version": 2,
+      "parent_variant_id": "p7-citadel-release-candidate",
+      "skill_ids": ["p7-citadel-operations", "p0-browser", "p0-retro"],
+      "input_ids": ["p7-operations-preview"],
+      "artifacts": [
+        {
+          "id": "p8-operations-preview",
+          "title": "Карта Цитадели со сносом построек",
+          "type": "preview",
+          "path": "citadel-operations-p8.html",
+          "step_skill_id": "p7-citadel-operations",
+          "preview_profile": "infernum-operations",
+          "provenance": "src/build_citadel.py --operations --demolition",
+          "license": "Оригинальные материалы Workbench. Press Start 2P — SIL OFL 1.1."
+        }
+      ]
+    }
+  ]
+}

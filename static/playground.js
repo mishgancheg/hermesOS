@@ -1067,7 +1067,7 @@ export async function drawPlayground({root, api, notify}) {
     sort.onchange = update;
     update();
     return node('section', {class:'pg-home'}, node('header', {class:'pg-section-head'},
-      node('h1', {}, 'Playground'), button('＋ Новый проект', newProject, {class:'pg-primary'})),
+      button('＋ Новый проект', newProject, {class:'pg-primary'})),
     node('div', {class:'pg-row'}, search, sort), results);
   }
 
@@ -1435,7 +1435,7 @@ export async function drawPlayground({root, api, notify}) {
   }
 
   function requestPromotion(item, preferred) {
-    const targets = list('integration_targets').filter(target => !target.variant_id || target.variant_id === item.variant_id);
+    const targets = list('integration_targets').filter(target => !target.variant_ids || target.variant_ids.includes(item.variant_id));
     openForm('Подготовить перенос', [
       field('Целевое приложение или библиотека',
         select('target_id', targets.map(target => [target.id, target.title]), preferred)),

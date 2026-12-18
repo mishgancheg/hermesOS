@@ -510,10 +510,11 @@ export async function drawDevils({main,api,el,notify,nav,citadelActive=false}) {
       const route=services[node.kind]||services.workshop;
       const station=el('a',{class:'dv-service',href:route[1]},route[0]+' ↗');
       const edit=btn('Изменить постройку','dv-text-button',()=>buildingModal(node));
+      const remove=btn('Удалить постройку','dv-text-button dv-remove',()=>confirmRemoval(node,remove));
       pane.replaceChildren(selector,meta,make('div','dv-node-status',badge(node.status),make('span','',node.name===kindName(node.kind)?'':kindName(node.kind))),
         kind?.description?make('p','dv-node-copy',kind.description):make('span'),
         make('small','dv-last','Последний запуск · '+stamp(node.last_run)),
-        btn('✎  Поручение Codex','dv-primary',()=>composeModal(node)),station,edit,activity);
+        btn('✎  Поручение Codex','dv-primary',()=>composeModal(node)),station,edit,remove,activity);
     }
     for(const a of pane.querySelectorAll('.dv-agent'))a.open=expanded.has(a.querySelector('strong').textContent);
   }
@@ -530,6 +531,33 @@ export async function drawDevils({main,api,el,notify,nav,citadelActive=false}) {
   }
   function field(text,input){return make('label','dv-field',make('span','',text),input);}
   function formError(){return el('p',{class:'dv-form-error',role:'status'});}
+  function confirmRemoval(node, opener){
+    if(busy)return;
+    const {d,body}=dialog('Удалить постройку');
+    const error=formError();
+    const cancel=btn('Отмена','dv-secondary',()=>d.close());
+    const confirm=btn('Удалить','dv-secondary dv-remove',async()=>{
+      if(confirm.disabled)return;
+      confirm.disabled=true;
+      cancel.disabled=true;
+      try{
+        await api('devils/nodes/'+encode(node.id),'DELETE');
+        d.close();
+        notify('Постройка удалена');
+        await load(false);
+        (pane.querySelector('.dv-node-select')||build).focus({preventScroll:true});
+      }catch(err){
+        error.textContent=err.message;
+      }finally{
+        confirm.disabled=false;
+        cancel.disabled=false;
+      }
+    });
+    body.append(make('p','dv-sub','Убрать «'+node.name+'» с карты? Поручения останутся в книге.'),
+      error,make('div','dv-form',cancel,confirm));
+    d.addEventListener('close',()=>{if(opener.isConnected)opener.focus({preventScroll:true});},{once:true});
+    cancel.focus();
+  }
   function buildingModal(node=null){
     if(!snapshot||busy)return;
     const {d,body}=dialog(node?'Изменить постройку':'Новая постройка');

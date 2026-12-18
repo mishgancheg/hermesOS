@@ -134,6 +134,7 @@
       open,update,displayCity,
       chapters:district=>district?{...chapters,construction:"planned"}:chapters,
       recordPlacement:result=>city.recordPlacement(result),
+      recordRemoval:result=>city.recordRemoval(result),
       recordRebuild:result=>city.recordRebuild(result),
       recordRollback:result=>city.recordRollback(result),
       dispose() {

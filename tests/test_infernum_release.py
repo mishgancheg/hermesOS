@@ -213,6 +213,19 @@ class InfernumReleaseTest(unittest.TestCase):
             self.assertEqual(response.headers["Content-Security-Policy"], api.PREVIEW_CSP + "; worker-src blob:")
             self.assertEqual(response.headers["Cache-Control"], "no-store")
 
+            demolition_review = self.action(
+                store, "review.submit", variant_id=playground.DEVILS_DEMOLITION_VARIANT, status="approved",
+            )
+            demolition = self.action(store, "promotion.request",
+                                     approved_version_id=demolition_review["approved_version_id"], target_id=target)
+            self.assertEqual(demolition["previous_promotion_id"], promotion_id)
+            self.action(store, "promotion.stage", promotion_id=demolition["id"])
+            self.assertEqual(sha256(client.get(preview).content), playground.DEVILS_PREVIEW_SHA256)
+            self.action(store, "promotion.promote", promotion_id=demolition["id"])
+            self.assertEqual(sha256(client.get(preview).content), playground.DEVILS_DEMOLITION_SHA256)
+            self.action(store, "promotion.revert", promotion_id=demolition["id"])
+            self.assertEqual(sha256(client.get(preview).content), playground.DEVILS_PREVIEW_SHA256)
+
             self.action(store, "promotion.revert", promotion_id=promotion_id)
             self.assertEqual(self.installations(store), [])
             self.assertEqual(client.get(descriptor).json(), {"active": False})

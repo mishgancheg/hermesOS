@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS devils_nodes(
  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL,
  zone TEXT NOT NULL, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS devils_removed_nodes(
+ node_id INTEGER PRIMARY KEY REFERENCES devils_nodes(id), removed_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS devils_tasks(
  id INTEGER PRIMARY KEY, node_id INTEGER NOT NULL REFERENCES devils_nodes(id), title TEXT NOT NULL,
  description TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
@@ -148,7 +151,8 @@ def expire(conn):
 
 
 def node_row(conn,key):
-    row = conn.execute("SELECT * FROM devils_nodes WHERE id=?",(key,)).fetchone()
+    row = conn.execute("""SELECT * FROM devils_nodes WHERE id=?
+        AND id NOT IN (SELECT node_id FROM devils_removed_nodes)""",(key,)).fetchone()
     if not row:
         raise ValueError("Узел не найден")
     node = dict(row)
@@ -161,7 +165,8 @@ def node_row(conn,key):
 def snapshot():
     with database() as conn:
         expire(conn)
-        nodes = [node_row(conn,row["id"]) for row in conn.execute("SELECT id FROM devils_nodes ORDER BY id")]
+        nodes = [node_row(conn,row["id"]) for row in conn.execute(
+            "SELECT id FROM devils_nodes WHERE id NOT IN (SELECT node_id FROM devils_removed_nodes) ORDER BY id")]
         tasks = [dict(row) for row in conn.execute("SELECT * FROM devils_tasks ORDER BY updated_at DESC LIMIT 80")]
         agents = cron_agents(conn)
     agents.extend(service_agents())
@@ -210,11 +215,22 @@ def update_node(ident,patch):
     if not patch or set(patch)-set(known):
         raise ValueError("Неизвестная настройка узла")
     with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         existing = node_row(conn,ident)
         existing.update({k:known[k](v) for k,v in patch.items()})
         conn.execute("UPDATE devils_nodes SET name=?, x=?, y=?, zone=? WHERE id=?",
                      (existing["name"],existing["x"],existing["y"],existing["zone"],ident))
         return node_row(conn,ident)
+
+
+def remove_node(ident):
+    with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        # Keep the node row so that the task book and existing task links still resolve.
+        if conn.execute("SELECT 1 FROM devils_nodes WHERE id=?", (ident,)).fetchone() is None:
+            return False
+        conn.execute("INSERT OR IGNORE INTO devils_removed_nodes VALUES (?,?)", (ident, now()))
+        return True
 
 
 def task_row(conn,key):
@@ -233,6 +249,7 @@ def create_task(node_id,title,description):
     label = clean_text(title,140,"Название")
     prompt = clean_text(description,3500,"Описание")
     with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         node_row(conn,node_id)
         stamp = now()
         key = conn.execute("""INSERT INTO devils_tasks(node_id,title,description,status,created_at,updated_at)

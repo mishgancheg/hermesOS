@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from workbench import api, chats, schedules, store, worker
+from workbench import api, chats, devils, schedules, store, worker
 
 
 class WorkbenchTest(unittest.TestCase):
@@ -23,6 +23,30 @@ class WorkbenchTest(unittest.TestCase):
     def authenticate(self):
         response = self.client.post("/api/login", json={"key": api.access_key()})
         self.assertEqual(response.status_code, 200, response.text)
+
+    def test_owner_can_remove_a_building_without_losing_its_tasks(self):
+        node = devils.create_node("workshop", "Кузница", 30, 30, "sloboda")
+        task = devils.create_task(node["id"], "Проверка", "Проверить синтетическую задачу")
+        building_url = f"/api/devils/nodes/{node['id']}"
+        origin = {"Origin": "http://testserver"}
+        self.assertEqual(self.client.delete(building_url, headers=origin).status_code, 401)
+        self.authenticate()
+        self.assertEqual(self.client.delete(building_url, headers={"Origin": "https://else.test"}).status_code, 403)
+        with patch.object(devils, "service_agents", return_value=[]), \
+             patch.object(devils, "codex_state", return_value={"available": False}):
+            self.assertEqual(self.client.get("/api/devils").json()["nodes"][0]["id"], node["id"])
+            self.assertEqual(self.client.delete(building_url, headers=origin).json(), {"ok": True})
+            state = self.client.get("/api/devils").json()
+        self.assertEqual(state["nodes"], [])
+        self.assertEqual(state["tasks"][0]["id"], task["id"])
+        self.assertEqual(self.client.delete(building_url, headers=origin).status_code, 200)
+        self.assertEqual(self.client.delete("/api/devils/nodes/999", headers=origin).status_code, 404)
+        detail = self.client.get(f"/api/devils/tasks/{task['id']}").json()
+        self.assertEqual(detail["messages"][0]["text"], "Проверить синтетическую задачу")
+        self.assertEqual(self.client.patch(building_url, json={"name": "Переименование"}).status_code, 422)
+        self.assertEqual(self.client.post("/api/devils/tasks", json={
+            "node_id": node["id"], "title": "Новая", "description": "Проверка",
+        }).status_code, 422)
 
     def story(self, number, base=50, tags=("дизайн",)):
         with store.connection() as conn:

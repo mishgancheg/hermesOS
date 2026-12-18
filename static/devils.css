@@ -168,6 +168,7 @@
 .dv-service {justify-self:start;color:#d0dcae;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .dv-changes,.dv-game .dv-resume {font-size:12px;color:#d5dcc5}
 .dv-changes code,.dv-game .dv-resume {display:block;padding:4px 6px;background:#1f2721;overflow-wrap:anywhere}
+.dv-game .dv-remove { color: #ffbc9b; }
 .dv-game .dv-build {white-space:nowrap}
 
 .game-mode .dv-citadel {

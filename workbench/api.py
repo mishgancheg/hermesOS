@@ -656,6 +656,14 @@ def devils_update_node(ident:int,data:DevilsNodePatch):
         raise HTTPException(422,str(error)) from error
 
 
+@app.delete("/api/devils/nodes/{ident}", dependencies=[Depends(require)])
+def devils_remove_node(ident: int):
+    from . import devils
+    if not devils.remove_node(ident):
+        raise HTTPException(404, "Постройка не найдена")
+    return {"ok": True}
+
+
 @app.post("/api/devils/tasks",dependencies=[Depends(require)],status_code=202)
 def devils_task(data:DevilsTask):
     from . import devils,devils_runner

@@ -4,18 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141622">
-  <title>Гермес · Рабочий стол</title>
+  <title>HermesOS</title>
   <link rel="icon" type="image/jpeg" href="assets/fav.jpg">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/shell.css">
   <script type="module" src="assets/app.js"></script>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="?app=home"><span class="emblem" aria-hidden="true">H</span> Гермес</a>
+    <div class="shell-identity">
+      <a class="brand" href="?app=home"><img class="shell-brand-icon" src="assets/fav.jpg" alt="" width="32" height="32">HermesOS</a>
+      <span id="connection" role="status" data-state="connecting"><span class="shell-sr-only">Подключение к Workbench…</span></span>
+      <div id="shell-location" class="shell-location" hidden><span aria-hidden="true">/</span><h1 id="shell-app-title"></h1></div>
+    </div>
     <div class="top-right">
-      <span id="clock"></span><span id="connection"><i aria-hidden="true"></i> Подключение</span>
+      <span id="clock"></span>
       <details id="navigator" class="navigator" hidden>
-        <summary>☰ <span>Перейти</span></summary>
+        <summary aria-label="Меню навигации"><span class="shell-burger" aria-hidden="true"></span></summary>
       </details>
     </div>
   </header>

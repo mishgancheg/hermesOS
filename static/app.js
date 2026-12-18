@@ -1,6 +1,8 @@
 const main = document.querySelector('#workspace');
 const clock = document.querySelector('#clock');
 const status = document.querySelector('#connection');
+const shellLocation = document.querySelector('#shell-location');
+const shellTitle = document.querySelector('#shell-app-title');
 const navigator = document.querySelector('#navigator');
 const query = new URLSearchParams(location.search);
 const selected = Number(query.get('story')) || 0;
@@ -11,13 +13,14 @@ let newsSets = [];
 const page = selected || selectedPost || requestedApp === 'preferences' ? 'news'
   : ['news','chats','settings','console','devils','playground'].includes(requestedApp) ? requestedApp : 'home';
 const apps = [
-  ['news', 'Новости', 'Сборки каналов'],
-  ['devils', 'Черти', 'Карта агентских узлов'],
-  ['playground', 'Playground', 'Проекты и эксперименты'],
-  ['chats', 'Чаты', 'Темы из Telegram'],
-  ['settings', 'Настройки', 'Модели и маршруты'],
-  ['console', 'Консоль', 'Журналы процессов'],
+  ['news', 'Новости'],
+  ['devils', 'Черти'],
+  ['playground', 'Playground'],
+  ['chats', 'Чаты'],
+  ['settings', 'Настройки'],
+  ['console', 'Консоль'],
 ];
+const appTitle = apps.find(([app]) => app === page)?.[1];
 
 function el(kind, attributes = {}, ...children) {
   const node = document.createElement(kind);
@@ -29,7 +32,9 @@ function el(kind, attributes = {}, ...children) {
 }
 
 function heading(title, description, action) {
-  return el('div', {class:'heading'}, el('div', {}, el('h1', {}, title), el('p', {}, description)), action);
+  const subpage = title !== appTitle;
+  return el('div',{class:'heading',hidden:!subpage&&!description&&!action?'':null},
+    el('div',{},subpage?el('h2',{class:'shell-subpage-title'},title):null,description?el('p',{},description):null),action);
 }
 
 function glyph(name) {
@@ -48,17 +53,19 @@ function collectionLink(params={}) {
 }
 
 function destinations() {
-  const section = query.get('tab') || (query.has('archive')?'archive':'feed');
+  const section = query.get('tab') || (query.has('archive')?'archive':query.get('sort')==='recent'?'feed':'top');
   const group = (name, links) => el('div',{class:'destination-group'},
     name ? el('strong',{},name) : null,
     links.map(([label,href,active])=>el('a',{href,'aria-current':active?'page':null},label)));
   return el('nav',{class:'destination-list','aria-label':'Разделы Workbench'},
-    group(null,[['Рабочий стол','?app=home',page==='home'],
+    group(null,[['Главная','?app=home',page==='home'],
       ['Черти','?app=devils',page==='devils'],
+      ['Playground','?app=playground',page==='playground'],
       ['Настройки','?app=settings',page==='settings'],
       ['Консоль','?app=console',page==='console']]),
     group('Новости', [
-      ['Лента',collectionLink(),page==='news'&&section==='feed'&&!selected&&!selectedPost],
+      ['Топ',collectionLink(),page==='news'&&section==='top'&&!selected&&!selectedPost],
+      ['Лента',collectionLink({tab:'feed'}),page==='news'&&section==='feed'&&!selected&&!selectedPost],
       ['Архив',collectionLink({archive:'1'}),page==='news'&&section==='archive'],
       ...[['Сборки','collections'],['Интересы','preferences'],['Глубина','depth'],['Автозапуск','schedule'],['Журнал','log']]
         .map(([label,tab])=>[label,collectionLink({tab}),page==='news'&&section===tab]),
@@ -85,12 +92,19 @@ function newsTabs(current) {
     newsSets.map(item=>el('option',{value:item.id},item.title)));
   selector.value=collection;
   selector.onchange=()=>{
-    const params=new URLSearchParams({app:'news',collection:selector.value});
-    location.href='?'+params;
+    location.href=href({app:'news',collection:selector.value,story:null,post:null,offset:null,
+      tab:current==='archive'?null:current,archive:current==='archive'?'1':null});
   };
+  const filters = {};
+  if (current==='top' || current==='feed') {
+    for (const key of ['q','tag','marked']) {
+      if (query.has(key)) filters[key]=query.get(key);
+    }
+  }
   return el('div',{class:'collection-nav'},el('label',{},'Сборка',selector),
     tabs('Разделы новостей',[
-      ['Лента',collectionLink(),current==='feed'],
+      ['Топ',collectionLink(filters),current==='top'],
+      ['Лента',collectionLink({tab:'feed',...filters}),current==='feed'],
       ['Архив',collectionLink({archive:'1'}),current==='archive'],
       ['Интересы',collectionLink({tab:'preferences'}),current==='preferences'],
       ['Глубина',collectionLink({tab:'depth'}),current==='depth'],
@@ -143,13 +157,23 @@ function date(raw, dateOnly = false) {
 
 function pill(text, className = 'pill') { return el('span',{class:className},text); }
 
+function updateRating(badge, score) {
+  badge.textContent=score+'/100';
+  badge.dataset.rating=score>=99?'top':score>=70?'high':score>=50?'medium':'low';
+}
+
+function ratingBadge(score) {
+  const badge=el('span',{class:'rating'});
+  updateRating(badge,score);
+  return badge;
+}
+
 function drawHome() {
-  const tiles = apps.map(([app,name,desc]) =>
+  const tiles = apps.map(([app,name]) =>
     el('a',{class:'tile tile-'+app,href:'?app='+app},el('span',{class:'tile-icon'},glyph(app)),
-      el('div',{class:'tile-info'},el('strong',{},name),el('small',{},desc)),
-      el('span',{class:'tile-arrow','aria-hidden':'true'},'↗')));
-  main.replaceChildren(el('section',{class:'desktop'},el('div',{class:'desktop-title'},el('h1',{},'Рабочий стол')),
-    el('div',{class:'apps','aria-label':'Приложения'},tiles)));
+      el('strong',{class:'tile-info'},name)));
+  main.replaceChildren(el('section',{class:'desktop shell-home'},el('h1',{class:'shell-sr-only'},'Главная'),
+    el('nav',{class:'apps','aria-label':'Приложения'},tiles)));
 }
 
 function tags(values) {
@@ -171,12 +195,12 @@ function source(name,url) {
 
 function newsCard(s) {
   return el('a',{class:'news-card',href:href({app:'news',story:s.id}),'aria-current':s.id===selected?'true':null},
-    el('div',{class:'row'},pill(s.rating.score + '/100','rating'),el('time',{datetime:s.published},date(s.published,true)),
+    el('div',{class:'row'},ratingBadge(s.rating.score),el('time',{datetime:s.published},date(s.published,true)),
       el('span',{class:'muted'},s.channel_title),s.feedback===1?pill('Понравилось'):null),
     el('h2',{},s.headline),el('p',{},s.summary));
 }
 
-function drawStory(s) {
+function drawStory(s, refreshFeed, listTab) {
   if (!s) return el('aside',{class:'panel empty'},'Выбери новость, чтобы открыть детали.');
   const liked = el('button',{type:'button','aria-pressed':String(s.feedback===1)},'Нравится');
   const disliked = el('button',{type:'button','aria-pressed':String(s.feedback===-1)},'Мимо');
@@ -189,15 +213,16 @@ function drawStory(s) {
       liked.setAttribute('aria-pressed',String(next===1));
       disliked.setAttribute('aria-pressed',String(next===-1));
       const current = await api('story/'+s.id);
-      rating.textContent = current.rating.score + '/100';
+      updateRating(rating,current.rating.score);
       breakdown.textContent = 'Базовая оценка '+current.rating.base+' · поправка интересов '+current.rating.adjustment;
+      await refreshFeed();
       notify(next ? 'Предпочтения обновлены' : 'Отметка снята');
     } catch (error) { notify(error.message); }
     finally { liked.disabled = disliked.disabled = false; }
   }
   liked.onclick = () => mark(1);
   disliked.onclick = () => mark(-1);
-  const rating = pill(s.rating.score + '/100','rating');
+  const rating = ratingBadge(s.rating.score);
   const breakdown = el('p',{class:'muted'},'Базовая оценка '+s.rating.base+' · поправка интересов '+s.rating.adjustment);
   const related = s.sources.length > 1 ? el('div',{},
     el('h3',{},'Публикации об этой истории'),
@@ -205,7 +230,8 @@ function drawStory(s) {
   const delivery = s.explanation_state === 'archived' ? 'Из истории' : s.explanation_state === 'sent' ? 'Отправлено' :
     ['uncertain','sending'].includes(s.original_state) || ['uncertain','sending'].includes(s.explanation_state)
       ? 'Доставка требует проверки' : 'Ожидает отправки';
-  return el('article',{class:'panel story'},el('a',{class:'button mobile-back',href:href({story:null})},'← К ленте'),
+  return el('article',{class:'panel story'},
+    el('a',{class:'button mobile-back',href:href({story:null})},listTab==='feed'?'← К ленте':'← К топу'),
     el('div',{class:'row'},rating,pill(delivery),
       el('time',{datetime:s.published},date(s.published,true))),
     el('h2',{},s.headline),el('p',{},s.summary),tags(s.tags),
@@ -253,28 +279,42 @@ async function drawArchive() {
 async function drawNews() {
   if(query.get('archive')==='1' || selectedPost) return drawArchive();
   const q = query.get('q') || '', tag = query.get('tag') || '';
-  const sort = query.get('sort') === 'rating' ? 'rating' : 'recent';
+  const explicitSort = query.get('sort');
+  const sort = ['recent','rating'].includes(explicitSort) ? explicitSort : query.get('tab')==='feed' ? 'recent' : 'rating';
+  const current = sort==='recent' ? 'feed' : 'top';
   const marked = query.get('marked') === '1', offset = Math.max(0,Number(query.get('offset'))||0);
+  const loadFeed = () => api('feed?'+new URLSearchParams({q,tag,sort,marked,offset}));
   const [results,s] = await Promise.all([
-    api('feed?'+new URLSearchParams({q,tag,sort,marked,offset})),
+    loadFeed(),
     selected ? api('story/'+selected) : Promise.resolve(null),
   ]);
   const search = el('input',{type:'search',name:'q',placeholder:'Поиск по тексту и тегам','aria-label':'Поиск по новостям',value:q});
   const options = el('select',{'aria-label':'Сортировка'},
     el('option',{value:'recent'},'Сначала новые'),el('option',{value:'rating'},'По рейтингу'));
   options.value = sort;
-  options.onchange = () => {location.href=href({app:'news',sort:options.value,offset:null});};
+  options.onchange = () => {
+    location.href=href({app:'news',tab:options.value==='recent'?'feed':'top',sort:options.value,offset:null});
+  };
   const form = el('form',{class:'filters'},search,el('button',{type:'submit'},'Найти'),options,
     el('a',{class:'button',href:href({app:'news',marked:marked?null:'1',offset:null})},marked?'Все новости':'Понравилось'),
     tag ? el('a',{class:'tag',href:href({tag:null,offset:null})},'#'+tag+' ×') : null);
   form.onsubmit = (e) => {e.preventDefault(); location.href=href({app:'news',q:search.value.trim(),offset:null});};
-  const navigation = el('div',{class:'actions'},
-    offset ? el('a',{class:'button',href:href({offset:Math.max(0,offset-36)})},'← Назад') : null,
-    offset+36<results.total ? el('a',{class:'button',href:href({offset:offset+36})},'Дальше →') : null);
-  const list = el('section',{class:'list'},form,el('div',{class:'stack'},
-    results.items.length?results.items.map(newsCard):el('div',{class:'panel empty'},'По этому запросу ничего нет.')),navigation);
-  main.replaceChildren(heading('Новости',results.total+' · '+(newsSets.find(x=>x.id===collection)?.title||'Сборка')),newsTabs('feed'),
-    el('div',{class:'layout'+(s?' has-story':'')},list,drawStory(s)));
+  const navigation = el('div',{class:'actions'}), cards = el('div',{class:'stack'});
+  const summary = el('span');
+  const collectionTitle = newsSets.find(x=>x.id===collection)?.title||'Сборка';
+  function showFeed(data) {
+    summary.textContent = data.total+' · '+collectionTitle;
+    cards.replaceChildren(...(data.items.length?data.items.map(newsCard):
+      [el('div',{class:'panel empty'},'По этому запросу ничего нет.')]));
+    navigation.replaceChildren(...[
+      offset ? el('a',{class:'button',href:href({offset:Math.max(0,offset-36)})},'← Назад') : null,
+      offset+36<data.total ? el('a',{class:'button',href:href({offset:offset+36})},'Дальше →') : null,
+    ].filter(Boolean));
+  }
+  showFeed(results);
+  const list = el('section',{class:'list'},form,cards,navigation);
+  main.replaceChildren(heading('Новости',summary),newsTabs(current),
+    el('div',{class:'layout'+(s?' has-story':'')},list,drawStory(s,async()=>showFeed(await loadFeed()),current)));
 }
 
 function preferences(state) {
@@ -415,7 +455,7 @@ function chatHistory(topic) {
       const previous = items.filter(item=>item.id!==topic.id);
       result.replaceChildren(...(previous.length?previous.map(item=>
         el('article',{class:'history-item'},
-          el('div',{class:'row'},pill(item.importance + '/100','rating'),
+          el('div',{class:'row'},ratingBadge(item.importance),
             el('time',{datetime:item.updated_at},date(item.updated_at,true)),pill(chatStateLabel(item.notification_state))),
           el('p',{},item.summary),importantPoints(item)))
         : [el('p',{class:'muted'},'Предыдущих сводок нет.')]));
@@ -433,12 +473,12 @@ function chatTopic(values) {
   const topic = items.find(item => String(item.id) === active);
   const cards = items.map(item => el('a',{class:'news-card',href:href({app:'chats',topic:item.id}),
       'aria-current':topic?.id===item.id?'true':null},
-    el('div',{class:'row'},pill(item.importance + '/100','rating'),
+    el('div',{class:'row'},ratingBadge(item.importance),
       el('time',{datetime:item.updated_at},date(item.updated_at,true)),pill(chatStateLabel(item.notification_state))),
     el('h2',{},item.title),el('p',{},item.summary)));
   const content = topic ? el('article',{class:'panel story'},
     el('a',{class:'button mobile-back',href:'?app=chats'},'← К темам'),
-    el('div',{class:'row'},pill(topic.importance + '/100','rating'),pill(chatStateLabel(topic.notification_state)),
+    el('div',{class:'row'},ratingBadge(topic.importance),pill(chatStateLabel(topic.notification_state)),
       el('time',{datetime:topic.updated_at},date(topic.updated_at,true))),
     el('h2',{},topic.title),el('p',{class:'full'},topic.summary),
     topic.important?.length?el('h3',{},'Что важно'):null,importantPoints(topic),
@@ -550,9 +590,9 @@ function chatSources(values) {
       result.append(el('div',{class:'row'},pill(states[current.status]||current.status),
         current.finished_at?el('time',{datetime:current.finished_at},date(current.finished_at)):null));
       for(const row of current.result||[]) {
-        const text = row.status==='ok' ? 'Прочитано: '+row.count+' · важность '+row.importance+'/100'
-          : row.status==='empty'?'За период новых сообщений нет':row.message;
-        result.append(el('p',{class:row.status==='error'?'error':''},el('strong',{},row.title), ' · '+text));
+        const detail = row.status==='ok' ? ['Прочитано: '+row.count+' · важность ',ratingBadge(row.importance)]
+          : [row.status==='empty'?'За период новых сообщений нет':row.message];
+        result.append(el('p',{class:row.status==='error'?'error':''},el('strong',{},row.title), ' · ',detail));
       }
       if(checking) poll=setTimeout(checkStatus,2300);
     } catch(error) {
@@ -769,7 +809,12 @@ function authPage() {
   const submit=el('button',{class:'primary'},'Войти');
   const form=el('form',{},key,submit);
   form.onsubmit=async e=>{e.preventDefault();try{await api('login','POST',{key:key.value});await boot();}catch(error){notify(error.message);}};
-  main.replaceChildren(el('section',{class:'panel auth'},el('h1',{},'Гермес'),el('p',{class:'muted'},'Открой личную ссылку от Hermes или введи ключ доступа.'),form));
+  main.replaceChildren(el('section',{class:'panel auth'},el('h1',{},'Вход'),el('p',{class:'muted'},'Открой личную ссылку от Hermes или введи ключ доступа.'),form));
+}
+
+function connectionState(state, label) {
+  status.dataset.state=state;
+  status.firstElementChild.textContent=label;
 }
 
 async function boot() {
@@ -780,7 +825,10 @@ async function boot() {
       await api('login','POST',{key:fragment.get('key')});
     }
     const state=await api('state');
-    status.replaceChildren(el('i'),document.createTextNode('Hermes'));
+    connectionState('ready','Связь с Workbench установлена.');
+    shellTitle.textContent=appTitle || '';
+    shellLocation.hidden=!appTitle;
+    document.title=appTitle?'HermesOS / '+appTitle:'HermesOS';
     navigator.querySelector('nav')?.remove();
     navigator.append(destinations());
     navigator.hidden=false;
@@ -826,8 +874,15 @@ async function boot() {
     else drawHome();
   } catch(error) {
     document.body.classList.remove('game-mode');
-    if(error.status===401){status.textContent='Вход';authPage();return;}
-    status.textContent='Ошибка';
+    if(error.status===401){
+      navigator.hidden=true;
+      shellLocation.hidden=true;
+      document.title='HermesOS / Вход';
+      connectionState('signed-out','Требуется вход в Workbench.');
+      authPage();
+      return;
+    }
+    connectionState('error','Не удалось подключиться к Workbench.');
     main.replaceChildren(el('div',{class:'panel empty'},error.message));
   }
 }

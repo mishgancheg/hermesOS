@@ -286,6 +286,7 @@
           (info.planned?"Расширяет открытую область вокруг участка.":""),
         lastUpdated:live?.observedAt,tasks:live?.tasks,units,connections,events:info.planned?[]:state.runtimeState?.history?.filter(item=>item.serviceId===info.id),
         hasDistrict:Boolean(P3_DISTRICTS[info.sector || info.id] && info.id!=="city" && !info.planned),
+        canRemove:Boolean(globalThis.CitadelDemolition&&!district&&!liveState.draft&&info.planned),
         source,demo:!info.planned && state.runtimeState?.demo!==false},
       wire:connection(edge(wire)),linksScoped:scoped,hideScroll:Boolean(placement || liveState.draft),
       chapters:continuation?.chapters(district) || {construction:district?"planned":"preview"},
@@ -467,6 +468,21 @@
     status(result.placement.name+" · открыто клеток: "+result.revealed,true);
   }
 
+  function commitRemoval({id,revision}) {
+    if (district||placement||city.state.draft||!world.frontier) return;
+    const result=P3Frontier.remove({world:world.world,state:world.frontier,id,expectedRevision:revision});
+    if (!result.ok) {
+      status("Карта изменилась. Выберите постройку заново.",true);
+      map.focus();
+      return;
+    }
+    world.updateFrontier(result.state);
+    continuation?.recordRemoval(result);
+    updateViewport();
+    select("hermes",true);
+    status(result.placement.name+" · скрыто клеток: "+result.concealed,true);
+  }
+
   async function preview() {
     if (district || placement) return;
     thresholdNote="";
@@ -505,6 +521,11 @@
     },
     related:()=>{scoped=!scoped;syncBook();repaint();},
     endpoint:selectWire,
+    removeBuilding:id=>{
+      if (district||paused||placement||city.state.draft||id!==selected) return;
+      const item=world.frontier?.placements.find(entry=>entry.id===id);
+      if (item?.planned) demolition?.open(item,world.frontier.revision);
+    },
     enterDistrict:()=>showDistrict(service(selected)?.sector || selected),
     clearWire:()=>{wire="";syncBook();repaint();},
     threshold:value=>{
@@ -527,6 +548,7 @@
       }
     },
   }});
+  const demolition=globalThis.CitadelDemolition?.create({root:$("game"),blocked,confirm:commitRemoval});
 
   function focusCityTarget(target) {
     while (district) leaveDistrict();

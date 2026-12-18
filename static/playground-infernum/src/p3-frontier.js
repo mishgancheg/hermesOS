@@ -115,19 +115,31 @@ const P3Frontier = (() => {
       try {saved=JSON.parse(saved)} catch {return state}
     }
     if (!matches(world,saved)||!Array.isArray(saved.placements)) return state;
+    const sparse=saved.sparse===true&&Number.isSafeInteger(saved.revision)&&saved.revision>=0;
+    let previous=0;
     for (const [i,row] of saved.placements.slice(0,MAX_PLACEMENTS).entries()) {
-      if (!row||row.id!==`planned-${world.seed}-${i+1}`) break;
+      const ordinal=placementOrdinal(row?.id,world.seed);
+      if (sparse ? ordinal<=previous||ordinal>saved.revision : ordinal!==i+1) break;
       const spec=ids.get(row.kind);
-      if (!spec||!Number.isSafeInteger(row.x)||!Number.isSafeInteger(row.y)||!visible(state,row.x,row.y)) break;
+      if (!spec||![row.x,row.y].every(value=>Number.isSafeInteger(value)&&Math.abs(value)<1_000_000)) break;
       const object=site(world,row.kind,row.x,row.y);
       const footprint=cells(object);
-      if (!footprint.every(([x,y])=>visible(state,x,y))||
+      if ((!sparse&&!footprint.every(([x,y])=>visible(state,x,y)))||
           [...buildingsAt(state,EMPTY_LAYOUT),...state.placements].some((item)=>rectsOverlap(item,object))||
           groundProblem(world,footprint)) break;
       state.placements.push({...object,id:row.id});
+      previous=ordinal;
     }
-    state.revision=state.placements.length;
+    if (sparse) state.sparse=true;
+    state.revision=sparse?saved.revision:state.placements.length;
     return state;
+  }
+
+  function placementOrdinal(id,seed) {
+    const prefix=`planned-${seed}-`;
+    if (typeof id!=="string"||!id.startsWith(prefix)) return 0;
+    const suffix=id.slice(prefix.length),ordinal=Number(suffix);
+    return Number.isSafeInteger(ordinal)&&ordinal>0&&String(ordinal)===suffix?ordinal:0;
   }
 
   function projection([x,y],height=0) {return [(x-y)*23,(x+y)*11.5-height]}
@@ -237,7 +249,7 @@ const P3Frontier = (() => {
   function check({world,state,layout=EMPTY_LAYOUT,kind,x,y,provider,expectedRevision}) {
     const no=(reason,product=null,footprint=[])=>({ok:false,reason,site:product,footprint});
     if (!matches(world,state)||expectedRevision!==undefined&&expectedRevision!==state.revision) return no("stale");
-    if (state.placements.length>=MAX_PLACEMENTS) return no("limit");
+    if (state.placements.length>=MAX_PLACEMENTS||state.revision>=Number.MAX_SAFE_INTEGER) return no("limit");
     const spec=ids.get(kind);
     if (!spec||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)) return no("unknown-module");
     const footprint=cells({x,y,footprint:spec.footprint});
@@ -265,6 +277,22 @@ const P3Frontier = (() => {
     }
     return {...inspected,placement,revealed,state:{...state,revision:state.revision+1,
       placements:[...state.placements,placement]}};
+  }
+
+  function remove({world,state,id,expectedRevision}) {
+    if (!matches(world,state)||expectedRevision!==state.revision||state.revision>=Number.MAX_SAFE_INTEGER) {
+      return {ok:false,reason:"stale",state};
+    }
+    const placement=state.placements.find(item=>item.id===id);
+    if (!placement?.planned||!placementOrdinal(id,state.seed)) return {ok:false,reason:"protected",state};
+    const next={...state,sparse:true,revision:state.revision+1,
+      placements:state.placements.filter(item=>item!==placement)};
+    const {x,y,revealRadius}=placement;
+    let concealed=0;
+    for (let u=x-revealRadius;u<=x+revealRadius;u++) for (let v=y-revealRadius;v<=y+revealRadius;v++) {
+      if (square(x-u)+square(y-v)<=square(revealRadius)&&!visible(next,u,v)) concealed++;
+    }
+    return {ok:true,placement,concealed,state:next};
   }
 
   const CACHE_SIZE=700000;
@@ -362,7 +390,7 @@ const P3Frontier = (() => {
   }
 
   return {version:VERSION,initialRadius:INITIAL_RADIUS,modules:Object.freeze(MODULE_TYPES),reasons:Object.freeze(REASONS),
-    origins,visible,visibleChunks,create,check,place,layoutClear,ChunkCache};
+    origins,visible,visibleChunks,create,check,place,remove,layoutClear,ChunkCache};
 })();
 
 if (typeof module==="object"&&module.exports) module.exports=P3Frontier;
