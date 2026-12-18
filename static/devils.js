@@ -332,7 +332,10 @@ export async function drawDevils({main,api,el,notify,nav,citadelActive=false}) {
   const mapFoot=make('div','dv-map-foot',make('nav','dv-zone-nav',previous,...switches,next));
   mapFoot.firstChild.setAttribute('aria-label','Местности усадьбы');
   const build=btn('＋ Построить','dv-build',()=>buildingModal());
-  if(citadelActive) mapFoot.append(el('a',{class:'button dv-citadel-switch',href:'?app=devils'},'Цитадель INFERNUM'));
+  if(citadelActive) {
+    mapFoot.classList.add('dv-map-foot-citadel');
+    mapFoot.append(el('a',{class:'button dv-citadel-switch',href:'?app=devils'},'Цитадель INFERNUM'));
+  }
   mapFoot.append(build);
   const placeText=make('span',''), placement=make('div','dv-placement',placeText,
     btn('Выбрать центр','dv-mini',()=>placeAtCenter()),btn('Отмена','dv-mini',()=>cancelPlace()));
