@@ -55,11 +55,19 @@ COLLECTIONS = {
     "artifact": "artifacts", "review": "reviews", "comment": "comments", "decision": "decisions",
     "approved_version": "approved_versions", "promotion": "promotions", "proposal": "proposals",
 }
+DEVILS_PROJECT = "infernum"
+DEVILS_TARGET = "workbench-devils"
+DEVILS_SLOT = "citadel"
+DEVILS_VARIANT = "p7-citadel-release-candidate"
+DEVILS_PREVIEW = "p7-operations-preview"
+DEVILS_PREVIEW_SHA256 = "42f2fc83d20485657c940de2bfab358e061cf35ebbd433f0a17ddd1829e5426e"
 TARGETS = (
     {"id": "component-library", "title": "Библиотека компонентов", "kind": "local-library",
      "description": "Регистрация версии в локальной библиотеке Playground."},
     {"id": "workbench-staging", "title": "Рабочий стол · staging", "kind": "local-staging",
      "description": "Изолированный staging Playground с выгружаемым пакетом для Workbench."},
+    {"id": DEVILS_TARGET, "title": "Черти · Карта цитадели", "kind": "local-game",
+     "description": "Открывает утверждённую карту INFERNUM в приложении «Черти».", "variant_id": DEVILS_VARIANT},
 )
 STAGES = (
     ("Исследование и художественное направление", "Четыре сопоставимых варианта, артефакты и критерии выбора.", ()),
@@ -812,6 +820,23 @@ def variant_slot(conn, project_id, variant_id):
     return variant["id"]
 
 
+def devils_preview(version):
+    error = "Для карты «Чертей» требуется утверждённая версия INFERNUM P7 с исходным прототипом"
+    if (version["project_id"], version["variant_id"], version["stage_id"], version["scope"]) != (
+            DEVILS_PROJECT, DEVILS_VARIANT, "p7", "direction"):
+        raise ValueError(error)
+    if (DEVILS_PREVIEW not in version["artifact_ids"]
+            or version["artifact_checksums"].get(DEVILS_PREVIEW) != DEVILS_PREVIEW_SHA256):
+        raise ValueError(error)
+    artifact = next((item for item in version.get("artifact_snapshot", []) if item["id"] == DEVILS_PREVIEW), None)
+    expected = {"project_id": DEVILS_PROJECT, "variant_id": DEVILS_VARIANT, "stage_id": "p7",
+                "type": "preview", "mime_type": "text/html", "preview_profile": "infernum-operations",
+                "checksum": DEVILS_PREVIEW_SHA256}
+    if not artifact or artifact.get("trusted") is not True or any(artifact.get(key) != value for key, value in expected.items()):
+        raise ValueError(error)
+    return artifact
+
+
 def promotion_files(conn, version):
     artifacts = version.get("artifact_snapshot") or [record(conn, "artifact", key, version["project_id"])
                                                      for key in version["artifact_ids"]]
@@ -849,7 +874,10 @@ def promotion_request(conn, project, payload, actor):
     target_id = payload.get("target_id")
     if target_id not in tuple(target["id"] for target in TARGETS):
         raise ValueError("Цель интеграции для Playground не зарегистрирована")
-    if version["variant_id"]:
+    if target_id == DEVILS_TARGET:
+        devils_preview(version)
+        slot = DEVILS_SLOT
+    elif version["variant_id"]:
         slot = variant_slot(conn, project_id, version["variant_id"])
     else:
         asset = record(conn, "artifact", version["artifact_id"], project_id)
@@ -865,7 +893,8 @@ def promotion_request(conn, project, payload, actor):
          "detail": "Пакет содержит материал для переноса: компонент, исходник, данные или документацию"},
         {"name": "Размер", "ok": sum(item["size"] for item in files.values()) <= 48 * MAX_UPLOAD,
          "detail": "Локальный пакет до 48 МиБ"},
-        {"name": "Назначение", "ok": True, "detail": "Локальное версионированное хранилище Playground"},
+        {"name": "Назначение", "ok": True, "detail": "Карта приложения «Черти»" if target_id == DEVILS_TARGET
+         else "Локальное версионированное хранилище Playground"},
     ]
     status = "ready" if all(check["ok"] for check in checks) else "failed"
     promotion = new_item(conn, "promotion", project_id, title=version["title"],
@@ -935,10 +964,12 @@ def promotion_promote(conn, project, payload, actor):
     package = record(conn, "artifact", promotion["package_id"], project_id)
     if checksum(blob(conn, package["checksum"])) != promotion["package_checksum"]:
         raise ValueError("Контрольная сумма staged-пакета изменилась")
+    version = record(conn, "approved_version", promotion["approved_version_id"], project_id)
+    if promotion["target_id"] == DEVILS_TARGET:
+        devils_preview(version)
     conn.execute("""INSERT INTO installations(project_id,target_id,slot,promotion_id) VALUES (?,?,?,?)
         ON CONFLICT(project_id,target_id,slot) DO UPDATE SET promotion_id=excluded.promotion_id""",
         (project_id, promotion["target_id"], promotion["slot"], promotion["id"]))
-    version = record(conn, "approved_version", promotion["approved_version_id"], project_id)
     change(conn, "approved_version", version, integration_status="promoted")
     event(conn, project_id, "promotion.completed", actor, promotion["id"], promotion_id=promotion["id"],
           target_id=promotion["target_id"], package_id=package["id"], checksum=package["checksum"])
@@ -1310,7 +1341,8 @@ class Playground:
             installed = {row[0] for row in conn.execute("SELECT promotion_id FROM installations WHERE project_id=?", (project_id,))}
             for promotion in result["promotions"]:
                 promotion["active"] = promotion["id"] in installed
-            result.update(projects=projects, project=project, integration_targets=list(TARGETS), runtime=RUNTIME,
+            targets = [target for target in TARGETS if target["id"] != DEVILS_TARGET or project_id == DEVILS_PROJECT]
+            result.update(projects=projects, project=project, integration_targets=targets, runtime=RUNTIME,
                           board_order=board_order(conn, project_id), stage_order=topological_order(result["stages"]),
                           events=event_list(conn, 0, project_id, 150, recent=True))
             return result
@@ -1341,6 +1373,21 @@ class Playground:
         with self.connection() as conn:
             artifact = record(conn, "artifact", artifact_id)
             return artifact, blob(conn, artifact["checksum"])
+
+    def devils_citadel(self, *, include_content=False):
+        with self.connection() as conn:
+            ident = active_promotion(conn, DEVILS_PROJECT, DEVILS_TARGET, DEVILS_SLOT)
+            if not ident:
+                return None
+            promotion = record(conn, "promotion", ident, DEVILS_PROJECT)
+            if (promotion["target_id"], promotion["slot"], promotion["status"]) != (DEVILS_TARGET, DEVILS_SLOT, "promoted"):
+                return None
+            version = record(conn, "approved_version", promotion["approved_version_id"], DEVILS_PROJECT)
+            artifact = devils_preview(version)
+            content = blob(conn, artifact["checksum"]) if include_content else None
+            if content is not None and checksum(content) != artifact["checksum"]:
+                raise ValueError("Контрольная сумма карты INFERNUM не совпадает с утверждённой версией")
+            return artifact, content
 
     def run(self, project_id, run_id):
         with self.connection() as conn:

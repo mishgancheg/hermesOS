@@ -805,9 +805,13 @@ async function boot() {
     else if(page==='chats') await drawChats();
     else if(page==='devils') {
       document.head.append(el('link',{rel:'stylesheet',href:'assets/devils.css'}));
-      const {drawDevils}=await import('./devils.js');
+      const {drawCitadel,drawDevils}=await import('./devils.js');
       document.body.classList.add('game-mode');
-      await drawDevils({main,api,el,notify,heading,nav:destinations()});
+      const release=query.has('task') ? null : await api('devils/citadel').catch(()=>null);
+      const citadelActive=release?.active===true;
+      const nav=destinations();
+      if(citadelActive&&query.get('view')!=='estate') drawCitadel({main,el,nav});
+      else await drawDevils({main,api,el,notify,nav,citadelActive});
     }
     else if(page==='playground') {
       const stylesheet = 'assets/playground.css';

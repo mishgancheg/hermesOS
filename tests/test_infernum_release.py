@@ -8,7 +8,9 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from workbench import playground
+from fastapi.testclient import TestClient
+
+from workbench import api, playground, playground_runner, store as workbench_store
 
 
 PROJECT = "infernum"
@@ -17,6 +19,7 @@ P3_VARIANT = "p3-citadel-book"
 P3_PREVIEW = "p3-citadel-preview"
 P3_PREVIEW_SHA256 = "43079d16d180b7878e438f99b770aac3a3f45682be4d8330f7d4d6aaaf5635ae"
 P7_VARIANT = "p7-citadel-release-candidate"
+P7_PREVIEW = "p7-operations-preview"
 P7_ARTIFACTS = {
     "p7-operations-preview", "p7-operations-mobile", "p7-operations-notes",
     "p7-operations-references", "p7-operations-portal", "p7-operations-guide",
@@ -147,6 +150,7 @@ class InfernumReleaseTest(unittest.TestCase):
         self.assertEqual(activated["status"], "promoted")
         self.assertEqual(self.installations(store), [(PROJECT, TARGET, staged["slot"], promotion_id)])
         self.assertTrue(store.state(PROJECT)["promotions"][0]["active"])
+        self.assertIsNone(store.devils_citadel())
 
         reverted = self.action(store, "promotion.revert", promotion_id=promotion_id)
         self.assertEqual(reverted["status"], "reverted")
@@ -160,3 +164,56 @@ class InfernumReleaseTest(unittest.TestCase):
         self.assertEqual(events, ["promotion.requested", "promotion.staged", "promotion.completed", "promotion.reverted"])
         self.assertEqual(self.p3_history(reopened), p3_before)
         self.assertEqual(reopened.artifact(P3_PREVIEW), preview_before)
+
+    def test_devils_citadel_serves_only_the_owner_promoted_p7_snapshot(self):
+        store = playground.Playground(self.state_path)
+        target = "workbench-devils"
+        descriptor = "/api/devils/citadel"
+        preview = descriptor + "/map"
+        state = store.state(PROJECT)
+        self.assertIn(target, {item["id"] for item in state["integration_targets"]})
+
+        with patch.object(workbench_store, "ROOT", self.state_path.parent), \
+             patch.object(playground_runner, "workspace", return_value=store):
+            client = TestClient(api.app)
+            self.addCleanup(client.close)
+            self.assertEqual(client.get(descriptor).status_code, 401)
+            self.assertEqual(client.get(preview).status_code, 401)
+            client.cookies.set(api.COOKIE, api.access_key())
+            self.assertEqual(client.get(descriptor).json(), {"active": False})
+            self.assertEqual(client.get(preview).status_code, 404)
+
+            old_review = self.action(store, "review.submit", variant_id=P3_VARIANT, status="approved")
+            with self.assertRaises(ValueError):
+                self.action(store, "promotion.request", approved_version_id=old_review["approved_version_id"], target_id=target)
+
+            review = self.action(store, "review.submit", variant_id=P7_VARIANT, status="approved")
+            version_id = review["approved_version_id"]
+            request = {"project_id": PROJECT, "approved_version_id": version_id, "target_id": target}
+            with self.assertRaises(PermissionError):
+                store.mutate("promotion.request", request, actor="hermes")
+            with patch.object(playground, "DEVILS_PREVIEW_SHA256", "0" * 64):
+                with self.assertRaises(ValueError):
+                    store.mutate("promotion.request", request)
+
+            ready = store.mutate("promotion.request", request)
+            self.assertEqual(ready["slot"], "citadel")
+            promotion_id = ready["id"]
+            self.action(store, "promotion.stage", promotion_id=promotion_id)
+            self.assertEqual(client.get(descriptor).json(), {"active": False})
+            self.assertEqual(client.get(preview).status_code, 404)
+
+            self.action(store, "promotion.promote", promotion_id=promotion_id)
+            self.assertEqual(self.installations(store), [(PROJECT, target, "citadel", promotion_id)])
+            self.assertEqual(client.get(descriptor).json(), {"active": True})
+            response = client.get(preview)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content, store.artifact(P7_PREVIEW)[1])
+            self.assertEqual(sha256(response.content), playground.DEVILS_PREVIEW_SHA256)
+            self.assertEqual(response.headers["Content-Security-Policy"], api.PREVIEW_CSP + "; worker-src blob:")
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+            self.action(store, "promotion.revert", promotion_id=promotion_id)
+            self.assertEqual(self.installations(store), [])
+            self.assertEqual(client.get(descriptor).json(), {"active": False})
+            self.assertEqual(client.get(preview).status_code, 404)

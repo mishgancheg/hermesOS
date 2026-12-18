@@ -1,3 +1,5 @@
+import {makePreviewFrame} from './infernum-host.js';
+
 const districts = [
   {id:'sloboda', name:'Чёртова слобода', short:'Слобода', ground:'#87935e', grass:'#718459', light:'#a9a56d', deep:'#4e654e'},
   {id:'marsh', name:'Шепчущие топи', short:'Топи', ground:'#718877', grass:'#5c796a', light:'#94a58a', deep:'#3e625e'},
@@ -240,7 +242,48 @@ function portrait(kind) {
   return wrap;
 }
 
-export async function drawDevils({main,api,el,notify,nav}) {
+function mountGameMenu(game, el, nav, exitTitle) {
+  const exit=el('a',{class:'dv-menu-exit',href:'?app=home'},exitTitle);
+  const menu=el('div',{id:'devils-menu',class:'dv-game-menu',role:'region','aria-label':'Меню игры'},exit,nav);
+  menu.hidden=true;
+  const control=el('button',{type:'button',class:'dv-menu-toggle','aria-expanded':'false',
+    'aria-controls':menu.id,'aria-label':'Меню игры'},'☰');
+  const toggle=()=>{
+    menu.hidden=!menu.hidden;
+    control.setAttribute('aria-expanded',String(!menu.hidden));
+    if(menu.hidden) control.focus(); else exit.focus();
+  };
+  control.onclick=toggle;
+  game.append(control,menu);
+  return toggle;
+}
+
+export function drawCitadel({main,el,nav}) {
+  const game=el('section',{id:'devils-citadel',class:'dv-game dv-citadel','aria-labelledby':'devils-citadel-title'});
+  const estate=el('a',{id:'devils-estate-link',class:'button dv-citadel-switch',href:'?app=devils&view=estate'},
+    'Узлы и поручения');
+  const heading=el('header',{class:'dv-citadel-head'},el('h1',{id:'devils-citadel-title'},'INFERNUM'),estate);
+  const status=el('p',{class:'dv-error dv-citadel-status',role:'status'});
+  const timeout=setTimeout(()=>{
+    if(status.isConnected) status.textContent='Цитадель не отвечает. Рабочие узлы доступны по ссылке «Узлы и поручения».';
+  },10000);
+  const frame=makePreviewFrame({title:'Карта цитадели INFERNUM',src:'api/devils/citadel/map',
+    className:'dv-citadel-frame',profile:'infernum-operations',onConnect:()=>{
+      clearTimeout(timeout);
+      status.textContent='';
+    }});
+  frame.id='devils-citadel-frame';
+  const toggle=mountGameMenu(game,el,nav,'← Выйти из игры');
+  game.addEventListener('keydown',event=>{
+    if(event.key!=='Escape') return;
+    toggle();
+    event.preventDefault();
+  });
+  game.append(heading,el('div',{class:'dv-citadel-map'},frame,status));
+  main.replaceChildren(game);
+}
+
+export async function drawDevils({main,api,el,notify,nav,citadelActive=false}) {
   const make=(tag,cls,...children)=>el(tag,cls?{class:cls}:{},...children);
   const btn=(label,cls,action,attrs={})=>{
     const button=el('button',{type:'button',class:cls,...attrs},label);
@@ -249,22 +292,7 @@ export async function drawDevils({main,api,el,notify,nav}) {
   const badge=status=>make('span','dv-badge '+stateTone(status),make('i'),stateText(status));
   const game=make('section','dv-game');
   main.replaceChildren(game);
-  const gameMenu=make('div','dv-game-menu');
-  gameMenu.setAttribute('role','region');
-  gameMenu.setAttribute('aria-label','Меню игры');
-  const exit=el('a',{class:'dv-menu-exit',href:'?app=home'},'← Выйти из усадьбы');
-  gameMenu.append(exit);
-  if(nav)gameMenu.append(nav);
-  const toggleMenu=()=>{
-    const open=gameMenu.hidden;
-    gameMenu.hidden=!open;
-    menuToggle.setAttribute('aria-expanded',String(open));
-    if(open) exit.focus(); else menuToggle.focus();
-  };
-  const menuToggle=btn('☰','dv-menu-toggle',toggleMenu,
-    {'aria-expanded':'false','aria-controls':'devils-menu','aria-label':'Меню игры'});
-  gameMenu.id='devils-menu';gameMenu.hidden=true;
-  game.append(menuToggle,gameMenu);
+  const toggleMenu=mountGameMenu(game,el,nav,'← Выйти из усадьбы');
   game.tabIndex=-1;
   game.addEventListener('keydown',e=>{
     if(e.key!=='Escape')return;
@@ -304,6 +332,7 @@ export async function drawDevils({main,api,el,notify,nav}) {
   const mapFoot=make('div','dv-map-foot',make('nav','dv-zone-nav',previous,...switches,next));
   mapFoot.firstChild.setAttribute('aria-label','Местности усадьбы');
   const build=btn('＋ Построить','dv-build',()=>buildingModal());
+  if(citadelActive) mapFoot.append(el('a',{class:'button dv-citadel-switch',href:'?app=devils'},'Цитадель INFERNUM'));
   mapFoot.append(build);
   const placeText=make('span',''), placement=make('div','dv-placement',placeText,
     btn('Выбрать центр','dv-mini',()=>placeAtCenter()),btn('Отмена','dv-mini',()=>cancelPlace()));

@@ -617,6 +617,27 @@ def devils_state():
     return devils.snapshot()
 
 
+@app.get("/api/devils/citadel", dependencies=[Depends(require)])
+def devils_citadel_state():
+    try:
+        return {"active": playground_runner.workspace().devils_citadel() is not None}
+    except ValueError:
+        return {"active": False}
+
+
+@app.get("/api/devils/citadel/map", dependencies=[Depends(require)])
+def devils_citadel_map():
+    try:
+        preview = playground_runner.workspace().devils_citadel(include_content=True)
+    except ValueError:
+        preview = None
+    if preview is None:
+        raise HTTPException(404, "Карта цитадели не активирована")
+    _, content = preview
+    return Response(content, media_type="text/html",
+                    headers={"Content-Security-Policy": PREVIEW_CSP + "; worker-src blob:"})
+
+
 @app.post("/api/devils/nodes",dependencies=[Depends(require)],status_code=201)
 def devils_add_node(data:DevilsNode):
     from . import devils
