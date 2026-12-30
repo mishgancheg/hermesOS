@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import access, chats, collections as news_sets, config, models, news_history, schedules, store
+from . import access, agents, chat_agents, chats, collections as news_sets, config, models, news_history, schedules, store
 from . import infernum_projection, playground_bridge, playground_runner
 
 
@@ -24,11 +24,12 @@ from . import infernum_projection, playground_bridge, playground_runner
 async def lifespan(_app):
     stop = asyncio.Event()
     task = asyncio.create_task(playground_runner.consume(stop))
+    chat_agent_task = asyncio.create_task(chat_agents.consume(stop))
     try:
         yield
     finally:
         stop.set()
-        await task
+        await asyncio.gather(task, chat_agent_task)
 
 
 class ShellAssets(StaticFiles):
@@ -294,6 +295,133 @@ class ChatSettings(BaseModel):
     minute: int | None = Field(default=None,ge=0,le=59)
     lookback_hours: int | None = Field(default=None,ge=1,le=168)
     max_messages: int | None = Field(default=None,ge=1,le=240)
+
+
+class AgentSchedule(BaseModel):
+    interval_hours: Literal[1,2,3,4,6,8,12,24] = 1
+    hour: int = Field(default=0, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+
+
+class AgentCreate(AgentSchedule):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
+    deliver: str = Field(default="local", pattern=r"^(local|telegram:-?[0-9]+)$")
+
+
+def agent_call(operation, *args):
+    try:
+        return operation(*args)
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from error
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        raise HTTPException(503, "Hermes не подтвердил операцию") from error
+
+
+@app.get("/api/agents", dependencies=[Depends(require)])
+def agents_list():
+    return agent_call(agents.listing)
+
+
+@app.get("/api/agents/{ident}", dependencies=[Depends(require)])
+def agents_detail(ident: str):
+    return agent_call(agents.detail, ident)
+
+
+@app.post("/api/agents", dependencies=[Depends(require)], status_code=201)
+def agents_create(data: AgentCreate):
+    return agent_call(agents.create, data.name, data.prompt, data.interval_hours,
+                      data.hour, data.minute, data.deliver)
+
+
+@app.put("/api/agents/{ident}/schedule", dependencies=[Depends(require)])
+def agents_schedule(ident: str, data: AgentSchedule):
+    return agent_call(agents.mutate, ident, "schedule",
+                      schedules.expression(data.interval_hours, data.hour, data.minute))
+
+
+@app.post("/api/agents/{ident}/toggle", dependencies=[Depends(require)])
+def agents_toggle(ident: str):
+    return agent_call(agents.mutate, ident, "toggle")
+
+
+@app.post("/api/agents/{ident}/run", dependencies=[Depends(require)], status_code=202)
+def agents_run(ident: str):
+    return agent_call(agents.mutate, ident, "run")
+
+
+@app.delete("/api/agents/{ident}", dependencies=[Depends(require)])
+def agents_delete(ident: str):
+    return agent_call(agents.mutate, ident, "remove")
+
+
+def chat_agent_call(operation, *args):
+    try:
+        return operation(*args)
+    except LookupError as error:
+        raise HTTPException(404, "AGENT_NOT_FOUND") from error
+    except chat_agents.AgentError as error:
+        status = 422 if error.code.startswith("INVALID_") else 409
+        raise HTTPException(status, error.code) from error
+    except (OSError, ValueError, RuntimeError) as error:
+        raise HTTPException(503, "LOCAL_STATE_UNAVAILABLE") from error
+
+
+async def chat_agent_data(request):
+    try:
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError()
+        return data
+    except (ValueError, TypeError) as error:
+        raise HTTPException(422, "INVALID_CONFIGURATION") from error
+
+
+@app.get("/api/chat-agents", dependencies=[Depends(require)])
+def chat_agents_list():
+    return chat_agent_call(chat_agents.listing)
+
+
+@app.post("/api/chat-agents/catalog", dependencies=[Depends(require)])
+def chat_agents_catalog():
+    return chat_agent_call(chat_agents.catalog)
+
+
+@app.post("/api/chat-agents", dependencies=[Depends(require)], status_code=201)
+async def chat_agents_create(request: Request):
+    return await run_in_threadpool(chat_agent_call, chat_agents.save, await chat_agent_data(request))
+
+
+@app.put("/api/chat-agents/{ident}", dependencies=[Depends(require)])
+async def chat_agents_save(ident: str, request: Request):
+    return await run_in_threadpool(chat_agent_call, chat_agents.save, await chat_agent_data(request), ident)
+
+
+@app.post("/api/chat-agents/{ident}/invite", dependencies=[Depends(require)], status_code=202)
+async def chat_agents_invite(ident: str, request: Request):
+    return await run_in_threadpool(chat_agent_call, chat_agents.queue_invite, ident, await chat_agent_data(request))
+
+
+@app.post("/api/chat-agents/{ident}/membership", dependencies=[Depends(require)], status_code=202)
+def chat_agents_membership(ident: str):
+    return chat_agent_call(chat_agents.reconcile, ident)
+
+
+@app.post("/api/chat-agents/{ident}/activate", dependencies=[Depends(require)])
+def chat_agents_activate(ident: str):
+    return chat_agent_call(chat_agents.activate, ident, True)
+
+
+@app.post("/api/chat-agents/{ident}/pause", dependencies=[Depends(require)])
+def chat_agents_pause(ident: str):
+    return chat_agent_call(chat_agents.activate, ident, False)
+
+
+@app.delete("/api/chat-agents/{ident}", dependencies=[Depends(require)])
+def chat_agents_delete(ident: str):
+    return chat_agent_call(chat_agents.remove, ident)
 
 
 @app.get("/api/chats/state", dependencies=[Depends(require)])

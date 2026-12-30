@@ -12,11 +12,11 @@ class TelethonAdapter:
     def __init__(self, settings: Settings):
         self.settings = settings
 
-    def client(self):
+    def client(self, **options):
         from telethon import TelegramClient
 
         return TelegramClient(
-            str(self.settings.session_path), self.settings.api_id, self.settings.api_hash
+            str(self.settings.session_path), self.settings.api_id, self.settings.api_hash, **options
         )
 
     async def connection_status(self) -> dict[str, Any]:

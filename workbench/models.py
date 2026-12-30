@@ -9,7 +9,8 @@ from . import store
 LEVELS = ("low","medium","hard","decision")
 STEPS = {"news":{"analyze":"hard","attachment":"medium","send_gate":"decision"},
          "chats":{"extract":"medium","attachment":"medium","consolidate":"hard","notify_gate":"decision"},
-         "dm":{"intent":"low","reply":"medium","attachment":"medium"}}
+         "dm":{"intent":"low","reply":"medium","attachment":"medium"},
+         "chat_agents":{"reply":"medium"}}
 DEFAULTS = {"low":"qwen4-fast","medium":"qwen4-news","hard":"qwen4-deep","decision":"rules"}
 BASE = "http://127.0.0.1:8080/v1/chat/completions"
 BUILTINS = {

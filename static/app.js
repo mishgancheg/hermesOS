@@ -11,13 +11,14 @@ const requestedApp = query.get('app');
 const collection = query.get('collection') || 'main';
 let newsSets = [];
 const page = selected || selectedPost || requestedApp === 'preferences' ? 'news'
-  : ['news','chats','settings','console','devils','playground','orbit'].includes(requestedApp) ? requestedApp : 'home';
+  : ['news','chats','settings','console','devils','playground','orbit','agents'].includes(requestedApp) ? requestedApp : 'home';
 const apps = [
   ['news', 'Новости'],
   ['devils', 'Черти'],
   ['orbit', 'ORBIT'],
   ['playground', 'Playground'],
   ['chats', 'Чаты'],
+  ['agents', 'Агенты'],
   ['settings', 'Настройки'],
   ['console', 'Консоль'],
 ];
@@ -39,7 +40,7 @@ function heading(title, description, action) {
 }
 
 function glyph(name) {
-  const text = {settings:'⚙', console:'›_', devils:'♜', playground:'◈', orbit:'◎'}[name] || '';
+  const text = {settings:'⚙', console:'›_', devils:'♜', playground:'◈', orbit:'◎', agents:'♟'}[name] || '';
   return el('span',{class:'glyph glyph-'+name,'aria-hidden':'true'},text);
 }
 
@@ -62,6 +63,7 @@ function destinations() {
     group(null,[['Главная','?app=home',page==='home'],
       ['Черти','?app=devils',page==='devils'],
       ['ORBIT','?app=orbit',page==='orbit'],
+      ['Агенты','?app=agents',page==='agents'],
       ['Playground','?app=playground',page==='playground'],
       ['Настройки','?app=settings',page==='settings'],
       ['Консоль','?app=console',page==='console']]),
@@ -643,7 +645,7 @@ async function drawChats() {
 }
 
 const levels = {low:'Быстрые задачи',medium:'Обычные задачи',hard:'Сложный анализ',decision:'Принятие решений'};
-const modelApps = {news:'Новости',chats:'Чаты',dm:'Личные сообщения'};
+const modelApps = {news:'Новости',chats:'Чаты',dm:'Личные сообщения',chat_agents:'Чат-агенты'};
 const stepNames = {
   collect:'Сбор', filter:'Первичный отбор', classify:'Классификация', rank:'Ранжирование',
   rerank:'Переранжирование', research:'Проверка', analyze:'Разбор', digest:'Подборка', deliver:'Доставка',
@@ -863,6 +865,11 @@ async function boot() {
       if(citadelActive&&query.get('view')!=='estate') drawCitadel({main,el,nav});
       else await drawDevils({main,api,el,notify,nav,citadelActive});
     }
+    else if(page==='agents') {
+      document.body.classList.add('agents-mode');
+      const {drawAgents}=await import('./agents.js');
+      await drawAgents({main,api,el,notify,heading,date});
+    }
     else if(page==='orbit') {
       document.head.append(el('link',{rel:'stylesheet',href:'assets/orbit/orbit.css'}));
       document.body.classList.add('orbit-mode');
@@ -895,6 +902,7 @@ async function boot() {
   } catch(error) {
     document.body.classList.remove('game-mode');
     document.body.classList.remove('orbit-mode');
+    document.body.classList.remove('agents-mode');
     if(error.status===401){
       navigator.hidden=true;
       shellLocation.hidden=true;

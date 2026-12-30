@@ -379,3 +379,35 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent);
 .collection-nav .tabs a{white-space:nowrap;min-width:0}
 .tile-devils .tile-icon{color:#ffd27f}
 @media(max-width:480px){.collection-nav .tabs{overflow-x:auto;justify-content:flex-start}.collection-nav .tabs a{flex:0 0 auto;padding-inline:9px}}
+
+.agents-mode {
+  color-scheme: light;
+  --base: #f3f5f8;
+  --panel: #fff;
+  --raised: #e9edf4;
+  --rule: #cbd4e1;
+  --text: #202b3e;
+  --muted: #526179;
+  --accent: #245c3e;
+  --violet: #51469e;
+  --alert: #a3312c;
+  background: var(--base);
+}
+.agents-mode button:hover { background: #dce5ef; }
+.agent-list { display: grid; gap: 14px; margin: 16px 0; }
+.agent-card { display: grid; gap: 12px; }
+.agent-meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.agent-info { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 6px 12px; }
+.agent-info dt { color: var(--muted); }
+.agent-info dd, .agent-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-schedule { display: flex; flex-wrap: wrap; gap: 12px; }
+.agent-schedule label { flex: 1 1 110px; min-width: 0; }
+.agent-schedule input, .agent-schedule select { width: 100%; }
+.agent-create { max-width: 750px; }
+.agents-mode .top, .agents-mode .navigator .destination-list { background: var(--panel); border-color: var(--rule); }
+.agents-mode .emblem { background: #e2f1e7; }
+.agents-mode .navigator summary, .agents-mode .destination-list a { color: var(--text); border-color: var(--rule); }
+.agents-mode .navigator[open] summary, .agents-mode .destination-list a:hover,
+.agents-mode .destination-list a[aria-current="page"] { background: var(--raised); color: var(--accent); }
+.agents-mode :is(button, input, textarea, select) { background: var(--panel); border-color: var(--rule); }
+.agents-mode button:hover { background: var(--raised); }
