@@ -134,7 +134,8 @@ marker_health() {
 candidate_health() {
  local url=$1 route
  local -a authenticated_routes=(api/state api/news/collections api/news/history-depth api/chats/state
-  api/chats/history-depth api/chats/logs api/models api/devils api/playground api/infernum/projection)
+  api/chats/history-depth api/chats/logs api/models api/devils api/playground api/infernum/projection
+  api/orbit/projection api/agents api/chat-agents)
  marker_health "$url" || return 1
  [[ "$(fetch -o "$scratch/response" -w '%{http_code}' "$url/assets/app.js")" == 200 ]] || return 1
  cmp -s "$release/static/app.js" "$scratch/response" || return 1
@@ -149,7 +150,9 @@ candidate_health() {
   [[ "$key" =~ ^[A-Za-z0-9_-]{20,100}$ ]] || return 1
   printf 'header = "Cookie: workbench_session=%s"\n' "$key" > "$scratch/auth.curl"
  fi
- [[ "$(fetch --config "$scratch/auth.curl" -o /dev/null -w '%{http_code}' "$url/api/infernum/projection")" == 200 ]]
+ for route in api/infernum/projection api/orbit/projection api/chat-agents; do
+  [[ "$(fetch --config "$scratch/auth.curl" -o /dev/null -w '%{http_code}' "$url/$route")" == 200 ]] || { log "Expected HTTP 200 on /$route"; return 1; }
+ done
 }
 
 if [[ "$active_release" == "$release" && "$commit" == "$(cat "$deployed" 2>/dev/null || true)" ]] &&
