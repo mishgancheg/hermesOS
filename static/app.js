@@ -11,10 +11,11 @@ const requestedApp = query.get('app');
 const collection = query.get('collection') || 'main';
 let newsSets = [];
 const page = selected || selectedPost || requestedApp === 'preferences' ? 'news'
-  : ['news','chats','settings','console','devils','playground'].includes(requestedApp) ? requestedApp : 'home';
+  : ['news','chats','settings','console','devils','playground','orbit'].includes(requestedApp) ? requestedApp : 'home';
 const apps = [
   ['news', 'Новости'],
   ['devils', 'Черти'],
+  ['orbit', 'ORBIT'],
   ['playground', 'Playground'],
   ['chats', 'Чаты'],
   ['settings', 'Настройки'],
@@ -38,7 +39,7 @@ function heading(title, description, action) {
 }
 
 function glyph(name) {
-  const text = {settings:'⚙', console:'›_', devils:'♜', playground:'◈'}[name] || '';
+  const text = {settings:'⚙', console:'›_', devils:'♜', playground:'◈', orbit:'◎'}[name] || '';
   return el('span',{class:'glyph glyph-'+name,'aria-hidden':'true'},text);
 }
 
@@ -60,6 +61,7 @@ function destinations() {
   return el('nav',{class:'destination-list','aria-label':'Разделы Workbench'},
     group(null,[['Главная','?app=home',page==='home'],
       ['Черти','?app=devils',page==='devils'],
+      ['ORBIT','?app=orbit',page==='orbit'],
       ['Playground','?app=playground',page==='playground'],
       ['Настройки','?app=settings',page==='settings'],
       ['Консоль','?app=console',page==='console']]),
@@ -861,6 +863,24 @@ async function boot() {
       if(citadelActive&&query.get('view')!=='estate') drawCitadel({main,el,nav});
       else await drawDevils({main,api,el,notify,nav,citadelActive});
     }
+    else if(page==='orbit') {
+      document.head.append(el('link',{rel:'stylesheet',href:'assets/orbit/orbit.css'}));
+      document.body.classList.add('orbit-mode');
+      for (const script of ['adapter', 'layout', 'renderer', 'orbit']) {
+        await import(`./orbit/${script}.js`);
+      }
+      const session = globalThis.Orbit.mount(main, {
+        readSnapshot: async ({signal} = {}) => {
+          const response = await fetch('api/orbit/projection', {signal, credentials:'same-origin', cache:'no-store'});
+          if (!response.ok) throw new Error('Телеметрия Workbench недоступна');
+          return response.json();
+        },
+        notify,
+        createWorker: () => new Worker(new URL('./orbit/layout-worker.js', import.meta.url)),
+      });
+      window.addEventListener('pagehide', () => session?.dispose(), {once:true});
+      window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    }
     else if(page==='playground') {
       const stylesheet = 'assets/playground.css';
       if (!document.querySelector(`link[href="${stylesheet}"]`)) {
@@ -874,6 +894,7 @@ async function boot() {
     else drawHome();
   } catch(error) {
     document.body.classList.remove('game-mode');
+    document.body.classList.remove('orbit-mode');
     if(error.status===401){
       navigator.hidden=true;
       shellLocation.hidden=true;

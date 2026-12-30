@@ -98,6 +98,33 @@ function artifactURL(item, params = {}) {
     + (Object.keys(params).length ? '?' + new URLSearchParams(params) : '');
 }
 
+const orbitDemoFrames = new WeakSet();
+const orbitDemoPreference = 'hermes.orbit.v1.demo';
+
+window.addEventListener('message', event => {
+  if (event.origin !== 'null') return;
+  const {type, value} = event.data || {};
+  if (type !== 'orbit.demo.read' && type !== 'orbit.demo.write') return;
+  const frame = Array.from(document.querySelectorAll('iframe.pg-iframe')).find(
+    candidate => orbitDemoFrames.has(candidate) && candidate.contentWindow === event.source);
+  if (!frame) return;
+  if (type === 'orbit.demo.read') {
+    let stored = null;
+    try { stored = localStorage.getItem(orbitDemoPreference); } catch {}
+    frame.contentWindow.postMessage({type:'orbit.demo.result', value:stored}, '*');
+  } else if (typeof value === 'string' && value.length <= 1_000_000) {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        localStorage.setItem(orbitDemoPreference, value);
+      }
+    } catch {}
+  } else if (value === null) {
+    try { localStorage.removeItem(orbitDemoPreference); } catch {}
+  }
+});
+
+
 function anchor(text, href, attrs = {}) {
   return href ? node('a', {href, ...attrs}, text) : null;
 }
@@ -683,8 +710,12 @@ export async function drawPlayground({root, api, notify}) {
   }
 
   function previewFrame(item, options = {}) {
-    return makePreviewFrame({title:item.title, src:artifactURL(item, options), className:'pg-iframe',
+    const frame = makePreviewFrame({title:item.title, src:artifactURL(item, options), className:'pg-iframe',
       profile:item.trusted ? item.preview_profile : undefined});
+    if (item.trusted && item.preview_profile === 'orbit-demo' && item.project_id === 'orbit') {
+      orbitDemoFrames.add(frame);
+    }
+    return frame;
   }
 
   function openPreview(item, selectedVariant) {
@@ -698,6 +729,7 @@ export async function drawPlayground({root, api, notify}) {
     let captureTimeout;
     const panel = node('div', {class:'pg-preview-stage'});
     const isInfernum = selectedVariant && project().id === 'infernum';
+    const isOrbit = project().id === 'orbit' && item.preview_profile === 'orbit-demo';
     const adaptive = infernumWorkerProfiles.includes(item.preview_profile);
     const scenario = select('scenario', [
       ['hermes', 'Hermes'], ['telegram', 'Сбор Telegram'], ['archive', 'Архив'],
@@ -748,7 +780,7 @@ export async function drawPlayground({root, api, notify}) {
         capture.disabled = false;
       }
     }
-    const notes = isInfernum ? button('Записать результат проверки', () => {
+    const notes = (isInfernum || isOrbit && selectedVariant) ? button('Записать результат проверки', () => {
       const parts = [viewport.value === 'mobile' ? 'Телефон' : 'Компьютер'];
       if (seed.value) parts.push(`seed ${seed.value}`);
       openForm('Результат проверки', [field('Наблюдения', area('text', '', {required:true}))],
@@ -761,7 +793,7 @@ export async function drawPlayground({root, api, notify}) {
       isInfernum ? field('Seed', seed) : null, button('Перезапустить', mount),
       isInfernum && !adaptive ? [scenario, button('Показать узел', () => {
         frame.contentWindow.postMessage({type:'playground.select', value:scenario.value}, '*');
-      })] : null, isInfernum ? [capture, notes] : null);
+      })] : null, isInfernum || isOrbit ? [capture, notes] : null);
     const wide = matchMedia('(min-width: 760px)');
     const setup = node('details', {
       class:'pg-preview-options', open:wide.matches,

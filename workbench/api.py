@@ -712,6 +712,11 @@ def infernum_state():
     return infernum_projection.snapshot()
 
 
+@app.get("/api/orbit/projection", dependencies=[Depends(require)])
+def orbit_state():
+    return infernum_projection.snapshot()
+
+
 @app.get("/api/playground/events", dependencies=[Depends(require)])
 def playground_events(project_id: str | None = Query(None, max_length=80),
                       after: int = Query(0, ge=0, le=playground_bridge.MAX_EVENT_ID), limit: int = Query(50, ge=1, le=100)):
@@ -730,7 +735,7 @@ def playground_artifact(ident: str, download: bool = False):
     mime = metadata.get("mime") or metadata.get("mime_type")
     if not download and metadata["type"] in {"preview", "component"} and metadata.get("trusted") and mime == "text/html":
         csp = PREVIEW_CSP
-        if metadata.get("preview_profile") in {"infernum-adaptive", "infernum-terrain", "infernum-citadel", "infernum-operations"}:
+        if metadata.get("preview_profile") in {"infernum-adaptive", "infernum-terrain", "infernum-citadel", "infernum-operations", "orbit-demo"}:
             csp += "; worker-src blob:"
         return Response(content, media_type="text/html", headers={"Content-Security-Policy": csp})
     if not download and mime in {"image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm"}:

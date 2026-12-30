@@ -1310,8 +1310,11 @@ class Playground:
                     manifests.append((key, revision))
         keys = {row[0] for row in conn.execute("SELECT key FROM metadata")}
         organize = any(key == "p2-art-study-manifest" for key, _ in manifests)
+        from . import orbit_project
+        orbit_seed = path == MANIFEST and orbit_project.available()
         if ("project" not in keys or any(key not in keys for key, _ in manifests)
-                or organize and INFERNUM_BOARD_REVISION not in keys):
+                or organize and INFERNUM_BOARD_REVISION not in keys
+                or orbit_seed and orbit_project.REVISION not in keys):
             conn.execute("BEGIN IMMEDIATE")
             keys = {row[0] for row in conn.execute("SELECT key FROM metadata")}
             if "project" not in keys:
@@ -1324,6 +1327,9 @@ class Playground:
             if organize and INFERNUM_BOARD_REVISION not in keys:
                 organize_infernum_catalog(conn)
                 conn.execute("INSERT INTO metadata VALUES (?)", (INFERNUM_BOARD_REVISION,))
+            if orbit_seed and orbit_project.REVISION not in keys:
+                orbit_project.register(conn)
+                conn.execute("INSERT INTO metadata VALUES (?)", (orbit_project.REVISION,))
             conn.commit()
         self.manifest_ready = self.manifest_path is None or can_import or "p0-manifest" in keys
 

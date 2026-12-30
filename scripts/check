@@ -20,3 +20,7 @@ for source in static/playground-infernum/src/p[3456]-*.js; do
   node --check "$source"
 done
 node --test tests/test_p3_frontier.js tests/test_p5_city.js tests/test_p8_demolition.js
+for source in static/orbit/*.js; do
+  node --check "$source"
+done
+node --test tests/test_orbit_adapter.js tests/test_orbit_layout.js
